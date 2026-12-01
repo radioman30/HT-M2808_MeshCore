@@ -5,6 +5,10 @@
 Heltec Indoor Hotspot Rev 1.2 (HT-M2808, fost miner Helium) refolosit ca nod MeshCore:
 modul RP3328-C (Rockchip RK3328) cu Armbian, concentrator LoRa SX1303 pe SPI0.
 
+| Față: modulul RP3328-C și AP6256 | Spate: LED-uri, Ethernet, conector UART |
+|---|---|
+| <img src="docs/img/board_top.jpg" width="400" alt="HT-M2808, fața cu modulul RP3328-C"> | <img src="docs/img/board_back.jpg" width="400" alt="HT-M2808, spatele cu LED-uri și Ethernet"> |
+
 ## Ce face
 - **Chat MeshCore** pe canale de grup (Public + canal privat) printr-o pagină web pe portul 8081.
 - **Mesaje directe** criptate (identitate Ed25519 proprie, ECDH ca în MeshCore), cu ACK și retrimitere.
@@ -16,6 +20,16 @@ modul RP3328-C (Rockchip RK3328) cu Armbian, concentrator LoRa SX1303 pe SPI0.
 
 Limită: concentratorul SX1303 nu poate recepționa la BW 62,5 kHz (rețeaua RO), doar ≥125 kHz.
 
+## Note hardware
+- **WiFi-ul intern (AP6256) nu poate funcționa**: linia de ceas SDIO e legată la masă pe modulul RP3328-C.
+- **Senzorii I2C** se leagă pe `/dev/i2c-1`, la amprenta cipului ATECC608: pin 8 VCC, 4 GND, 5 SDA, 6 SCL (verifică întâi cu multimetrul).
+
+| Unde se leagă senzorii I2C (amprenta ATECC608) | Ceasul SDIO (pinul 69 al modulului) lângă AP6256 |
+|---|---|
+| <img src="docs/img/i2c_sensor_pins.jpg" width="400" alt="ATECC608 SOIC-8 cu numerele pinilor I2C"> | <img src="docs/img/sdio_clk_pin69.jpg" width="400" alt="Pinul 69 al RP3328-C și cele 6 rezistențe SDIO"> |
+
+<img src="docs/img/module_ap6256.jpg" width="400" alt="Marginea modulului RP3328-C și modulul WiFi AP6256">
+
 ## Structură
 | Cale | Ce e |
 |---|---|
@@ -24,7 +38,8 @@ Limită: concentratorul SX1303 nu poate recepționa la BW 62,5 kHz (rețeaua RO)
 | `armbian/*.dts` | overlay-uri device tree pentru Armbian (USB 5 V, LED-uri, SPI, LPO WiFi) |
 | `backup_m2808/HARDWARE.md` | hardware-ul plăcii, extras din DTB-ul original Heltec |
 | `PASI_BACKUP_ARMBIAN.md` | pașii de backup și instalare Armbian |
-| `*.jpg`, `*_adnotat.png` | poze ale plăcii (pini SDIO, cipul I2C unde se leagă senzorii) |
+| `docs/img/` | pozele micșorate folosite în README |
+| `*.jpg`, `*_adnotat.png` | pozele plăcii la rezoluție mare (pini SDIO, cipul I2C unde se leagă senzorii) |
 
 ## Instalare pe placă (rezumat)
 1. Fișierele din `meshcore_concentrator/` în `/opt/meshcore-chat/`, `meshcore_chat.json` completat.

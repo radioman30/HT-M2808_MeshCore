@@ -5,6 +5,10 @@
 A Heltec Indoor Hotspot Rev 1.2 (HT-M2808, a former Helium miner) repurposed as a MeshCore node:
 RP3328-C module (Rockchip RK3328) running Armbian, with the SX1303 LoRa concentrator on SPI0.
 
+| Top: RP3328-C module and AP6256 | Back: status LEDs, Ethernet, UART header |
+|---|---|
+| <img src="docs/img/board_top.jpg" width="400" alt="HT-M2808 top side with the RP3328-C module"> | <img src="docs/img/board_back.jpg" width="400" alt="HT-M2808 back side with LEDs and Ethernet"> |
+
 ## Features
 - **MeshCore chat** on group channels (Public + a private channel) through a web page on port 8081.
 - **Direct messages**, end-to-end encrypted (own Ed25519 identity, ECDH as in MeshCore), with ACK and automatic retries.
@@ -27,6 +31,12 @@ Networks that use 62.5 kHz (such as the Romanian MeshCore network) cannot be hea
 - **LEDs** (active high): Sys GPIO2_C6, Sta GPIO2_C5, WiFi GPIO2_C0.
 - More details in `backup_m2808/HARDWARE.md` (in Romanian).
 
+| Where to connect the I2C sensors (ATECC608 footprint) | SDIO clock (module pin 69) next to the AP6256 |
+|---|---|
+| <img src="docs/img/i2c_sensor_pins.jpg" width="400" alt="ATECC608 SOIC-8 with I2C pin numbers"> | <img src="docs/img/sdio_clk_pin69.jpg" width="400" alt="RP3328-C pin 69 and the six SDIO series resistors"> |
+
+<img src="docs/img/module_ap6256.jpg" width="400" alt="RP3328-C module edge and the AP6256 WiFi module">
+
 ## Repository layout
 | Path | Contents |
 |---|---|
@@ -35,7 +45,8 @@ Networks that use 62.5 kHz (such as the Romanian MeshCore network) cannot be hea
 | `armbian/*.dts` | device tree overlays for Armbian (USB 5 V, LEDs, SPI, WiFi LPO clock) |
 | `backup_m2808/HARDWARE.md` | board hardware, extracted from the original Heltec device tree |
 | `PASI_BACKUP_ARMBIAN.md` | backup and Armbian installation steps (in Romanian) |
-| `*.jpg`, `*_adnotat.png` | board photos (SDIO pins, the I2C chip where the sensors connect) |
+| `docs/img/` | resized photos used in this README |
+| `*.jpg`, `*_adnotat.png` | full-size board photos (SDIO pins, the I2C chip where the sensors connect) |
 
 ## Installation on the board (summary)
 1. Copy the files from `meshcore_concentrator/` to `/opt/meshcore-chat/` and create `meshcore_chat.json`.
