@@ -18,6 +18,11 @@ RP3328-C module (Rockchip RK3328) running Armbian, with the SX1303 LoRa concentr
 - **I2C sensors** (AHT21 + BMP180) on the PMIC bus; readings can be posted periodically to a channel.
 - Radio and network settings from the web page (network changes roll back automatically if not confirmed).
 
+### Web interface
+Statistics tab (packets, transmissions, signal, temperature, humidity, pressure):
+
+<img src="docs/img/web_statistics.jpg" width="800" alt="Statistics tab of the web interface">
+
 Limitation: the SX1303 concentrator cannot receive at 62.5 kHz bandwidth, only at 125 kHz or wider.
 Networks that use 62.5 kHz (such as the Romanian MeshCore network) cannot be heard.
 

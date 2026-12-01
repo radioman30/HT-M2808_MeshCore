@@ -18,6 +18,11 @@ modul RP3328-C (Rockchip RK3328) cu Armbian, concentrator LoRa SX1303 pe SPI0.
 - **Senzori I2C** (AHT21 + BMP180) pe magistrala PMIC-ului; datele se pot trimite periodic pe un canal.
 - Setări radio și de rețea din pagină (cu revenire automată dacă nu confirmi).
 
+### Pagina web
+Fila Statistici (pachete, emisii, semnal, temperatură, umiditate, presiune):
+
+<img src="docs/img/web_statistics.jpg" width="800" alt="Fila Statistici din pagina web">
+
 Limită: concentratorul SX1303 nu poate recepționa la BW 62,5 kHz (rețeaua RO), doar ≥125 kHz.
 
 ## Note hardware
