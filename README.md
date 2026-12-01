@@ -1,40 +1,53 @@
-# HT-M2808 → nod MeshCore
+# HT-M2808 → MeshCore node
 
-**Română** · [English](README.en.md)
+**English** · [Română](README.ro.md)
 
-Heltec Indoor Hotspot Rev 1.2 (HT-M2808, fost miner Helium) refolosit ca nod MeshCore:
-modul RP3328-C (Rockchip RK3328) cu Armbian, concentrator LoRa SX1303 pe SPI0.
+A Heltec Indoor Hotspot Rev 1.2 (HT-M2808, a former Helium miner) repurposed as a MeshCore node:
+RP3328-C module (Rockchip RK3328) running Armbian, with the SX1303 LoRa concentrator on SPI0.
 
-## Ce face
-- **Chat MeshCore** pe canale de grup (Public + canal privat) printr-o pagină web pe portul 8081.
-- **Mesaje directe** criptate (identitate Ed25519 proprie, ECDH ca în MeshCore), cu ACK și retrimitere.
-- **Repetor**: retransmite pachetele flood/direct, cu limita de timp de emisie (ERC 70-03).
-- **Anunț (advert)** semnat, automat sau manual.
-- **Statistici** pe 24 h: pachete, emisii, RSSI/SNR, temperatură, umiditate, presiune.
-- **Senzori I2C** (AHT21 + BMP180) pe magistrala PMIC-ului; datele se pot trimite periodic pe un canal.
-- Setări radio și de rețea din pagină (cu revenire automată dacă nu confirmi).
+## Features
+- **MeshCore chat** on group channels (Public + a private channel) through a web page on port 8081.
+- **Direct messages**, end-to-end encrypted (own Ed25519 identity, ECDH as in MeshCore), with ACK and automatic retries.
+- **Repeater**: forwards flood and direct packets while respecting the transmit time limit (ERC 70-03).
+- **Signed advert**, sent automatically or on demand.
+- **24 h statistics**: packets, transmissions, RSSI/SNR, temperature, humidity, pressure.
+- **I2C sensors** (AHT21 + BMP180) on the PMIC bus; readings can be posted periodically to a channel.
+- Radio and network settings from the web page (network changes roll back automatically if not confirmed).
 
-Limită: concentratorul SX1303 nu poate recepționa la BW 62,5 kHz (rețeaua RO), doar ≥125 kHz.
+Limitation: the SX1303 concentrator cannot receive at 62.5 kHz bandwidth, only at 125 kHz or wider.
+Networks that use 62.5 kHz (such as the Romanian MeshCore network) cannot be heard.
 
-## Structură
-| Cale | Ce e |
+## Hardware notes
+- **Built-in WiFi (AP6256) cannot work on this board**: the SDIO clock line is tied to ground on the RP3328-C module
+  (measured 0 Ω, and the pin cannot be driven high). Use Ethernet, or a USB WiFi stick through a powered hub
+  (the USB-C port does not supply 5 V).
+- **I2C sensors** go on `/dev/i2c-1`, the same bus as the RK805 PMIC (0x18). The easiest place to connect them is the
+  footprint of the ATECC608 crypto chip (8-pin SOIC on the back of the board, below the RX2/TX2/GND header):
+  pin 8 VCC, pin 4 GND, pin 5 SDA, pin 6 SCL. Check with a multimeter first; see `cip_ECC_pini_AHT21.png`.
+- **LEDs** (active high): Sys GPIO2_C6, Sta GPIO2_C5, WiFi GPIO2_C0.
+- More details in `backup_m2808/HARDWARE.md` (in Romanian).
+
+## Repository layout
+| Path | Contents |
 |---|---|
-| `meshcore_concentrator/` | serviciul Python (`meshcore_chat.py`, `sensors.py`, pagina web), unități systemd, scripturi |
-| `meshcore_concentrator/meshcore_chat.example.json` | model de configurare — copiază în `meshcore_chat.json` și pune cheia canalului privat |
-| `armbian/*.dts` | overlay-uri device tree pentru Armbian (USB 5 V, LED-uri, SPI, LPO WiFi) |
-| `backup_m2808/HARDWARE.md` | hardware-ul plăcii, extras din DTB-ul original Heltec |
-| `PASI_BACKUP_ARMBIAN.md` | pașii de backup și instalare Armbian |
-| `*.jpg`, `*_adnotat.png` | poze ale plăcii (pini SDIO, cipul I2C unde se leagă senzorii) |
+| `meshcore_concentrator/` | Python service (`meshcore_chat.py`, `sensors.py`, web page), systemd units, scripts |
+| `meshcore_concentrator/meshcore_chat.example.json` | configuration template: copy to `meshcore_chat.json` and fill in the private channel key |
+| `armbian/*.dts` | device tree overlays for Armbian (USB 5 V, LEDs, SPI, WiFi LPO clock) |
+| `backup_m2808/HARDWARE.md` | board hardware, extracted from the original Heltec device tree |
+| `PASI_BACKUP_ARMBIAN.md` | backup and Armbian installation steps (in Romanian) |
+| `*.jpg`, `*_adnotat.png` | board photos (SDIO pins, the I2C chip where the sensors connect) |
 
-## Instalare pe placă (rezumat)
-1. Fișierele din `meshcore_concentrator/` în `/opt/meshcore-chat/`, `meshcore_chat.json` completat.
-2. Unitățile `*.service` / `*.path` în `/etc/systemd/system/`; drop-in-ul `meshcore-chat-i2c.conf`
-   în `/etc/systemd/system/meshcore-chat.service.d/i2c.conf`; `60-i2c-group.rules` în `/etc/udev/rules.d/`.
+## Installation on the board (summary)
+1. Copy the files from `meshcore_concentrator/` to `/opt/meshcore-chat/` and create `meshcore_chat.json`.
+2. Put the `*.service` / `*.path` units in `/etc/systemd/system/`, the `meshcore-chat-i2c.conf` drop-in in
+   `/etc/systemd/system/meshcore-chat.service.d/i2c.conf`, and `60-i2c-group.rules` in `/etc/udev/rules.d/`.
 3. `systemctl enable --now meshcore-fwd meshcore-chat meshcore-radio.path meshcore-net.path`.
 
-Dependențe: `python3-cryptography`, packet forwarder-ul `sx1302_hal` (patchuit pentru lipsa senzorului de temperatură).
+Dependencies: `python3-cryptography`, and the `sx1302_hal` packet forwarder (patched for the missing temperature sensor).
 
-Nu sunt incluse: cheile canalelor, imaginile Armbian/eMMC, firmware-ul original Heltec, datasheet-urile și uneltele terțe.
+Not included: channel keys, Armbian/eMMC images, the original Heltec firmware, datasheets and third-party tools.
 
-## Licență
-MIT — vezi [LICENSE](LICENSE).
+The web interface and code comments are in Romanian.
+
+## License
+MIT, see [LICENSE](LICENSE).
