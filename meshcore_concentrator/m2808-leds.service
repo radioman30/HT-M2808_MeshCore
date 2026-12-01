@@ -1,0 +1,11 @@
+[Unit]
+Description=LED-uri HT-M2808 (link Ethernet si IP)
+After=systemd-udevd.service
+
+[Service]
+ExecStart=/bin/sh /opt/m2808-leds.sh eth0
+Restart=always
+RestartSec=5
+
+[Install]
+WantedBy=multi-user.target

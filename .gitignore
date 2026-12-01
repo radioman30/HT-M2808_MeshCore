@@ -1,0 +1,30 @@
+# --- chei / secrete: NU se urca ---
+meshcore_concentrator/meshcore_chat.json
+meshcore_ro_settings.json
+
+# --- imagini de sistem, dump-uri, firmware original Heltec ---
+armbian/*.img
+armbian/*.xz
+armbian/*.sha
+armbian/*.sha256
+armbian/*.dtbo
+armbian/*.bak
+backup_m2808/*.img
+backup_m2808/*.bin
+backup_m2808/dtb/
+
+# --- documentatie si unelte de la terti (datasheet-uri, scheme, RKDevTool) ---
+*.pdf
+datasheet/
+unelte/
+ff28d885529facaa6845b6d7df260573dff9ba5b.png
+rk3328.jpg
+rk3328 c.jpg
+
+# --- clipuri mari ---
+*.mp4
+
+# --- generate / temporare ---
+__pycache__/
+*.pyc
+meshcore_concentrator/backup_*/

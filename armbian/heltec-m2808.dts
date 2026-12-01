@@ -1,0 +1,114 @@
+/dts-v1/;
+/plugin/;
+/* Heltec Indoor Hotspot Rev1.2 (HT-M2808, RK3328) - completari peste rk3328-heltec.dtb, v12 */
+/ {
+	compatible = "rockchip,rk3328";
+	fragment@0 {
+		target = <&gpio3>;
+		__overlay__ {
+			usb-5v-hog {
+				gpio-hog;
+				gpios = <5 0>, <7 0>;	/* GPIO3_A5 usb_5v_en, GPIO3_A7 usb_en */
+				output-high;
+				line-name = "usb_5v_en";
+			};
+		};
+	};
+	/* hub_rst (GPIO2_A3) lasat liber pentru test din userspace */
+	fragment@1 {
+		target = <&sdio_pwrseq>;	/* AP6256: LPO 32 kHz pe GPIO1_D4 (RK805 clkout2 nu ajunge la pin 24) */
+		__overlay__ {
+			clocks = <&cru 30>;	/* SCLK_RTC32K iese pe GPIO1_D4 */
+			assigned-clocks = <&cru 30>;
+			assigned-clock-rates = <32768>;
+			clock-names = "ext_clock";
+			pinctrl-names = "default";
+			pinctrl-0 = <&wifi_enable_h &wifi_32k>;
+			post-power-on-delay-ms = <200>;
+			power-off-delay-us = <200000>;
+		};
+	};
+	fragment@5 {
+		target = <&pinctrl>;
+		__overlay__ {
+			wifi-32k {
+				wifi_32k: wifi-32k-out {
+					rockchip,pins = <1 28 1 &pcfg_pull_none>;	/* GPIO1_D4 func1 = clk 32k */
+				};
+			};
+		};
+	};
+	fragment@2 {
+		target = <&usbdrd3>;
+		__overlay__ {
+			dr_mode = "host";
+			status = "okay";
+		};
+	};
+	fragment@3 {
+		target = <&io_domains>;		/* ca in firmware-ul original Heltec */
+		__overlay__ {
+			status = "okay";
+			vccio1-supply = <&vcc_io>;
+			vccio2-supply = <&vcc18_emmc>;
+			vccio3-supply = <&vcc_18>;	/* masurat: liniile SDIO sunt la 1,8 V pe placa */
+			vccio4-supply = <&vcc_18>;
+			vccio5-supply = <&vcc_io>;
+			vccio6-supply = <&vcc_io>;
+			pmuio-supply = <&vcc_io>;
+		};
+	};
+	fragment@4 {
+		target = <&spi0>;		/* SX1302 concentrator */
+		__overlay__ {
+			status = "okay";
+			#address-cells = <1>;
+			#size-cells = <0>;
+			spidev@0 {
+				compatible = "rohm,dh2228fv";
+				reg = <0>;
+				spi-max-frequency = <2000000>;
+			};
+		};
+	};
+	fragment@6 {
+		target = <&usb20_otg>;	/* USB-C ca gazda (stick WiFi pe adaptor OTG) */
+		__overlay__ {
+			dr_mode = "host";
+		};
+	};
+	fragment@7 {
+		target = <&gpio0>;
+		__overlay__ {
+			otg-vbus-hog {
+				gpio-hog;
+				gpios = <27 0>;	/* GPIO0_D3 = otg-vbus-drv in DTB-ul original */
+				output-high;
+				line-name = "otg_vbus_5v";
+			};
+		};
+	};
+	fragment@8 {
+		target-path = "/";
+		__overlay__ {
+			m2808-leds {
+				compatible = "gpio-leds";
+				led-sys {
+					label = "m2808:white:sys";
+					gpios = <&gpio2 22 0>;	/* GPIO2_C6 */
+					linux,default-trigger = "heartbeat";
+				};
+				led-sta {
+					label = "m2808:orange:sta";
+					gpios = <&gpio2 21 0>;	/* GPIO2_C5 */
+					default-state = "off";
+				};
+				led-wifi {
+					label = "m2808:blue:wifi";
+					gpios = <&gpio2 16 0>;	/* GPIO2_C0 */
+					default-state = "off";
+				};
+			};
+		};
+	};
+};

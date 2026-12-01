@@ -1,0 +1,16 @@
+[Unit]
+Description=SX1303 packet forwarder pentru MeshCore (869.525 MHz, sync 0x12)
+After=network.target
+Conflicts=lorawan-gw.service meshpoint.service
+
+[Service]
+WorkingDirectory=/opt/lorawan-gw
+ExecStartPre=/usr/bin/python3 /opt/meshcore-chat/apply_radio.py
+ExecStartPre=/opt/sx1302_reset.sh
+ExecStart=/opt/lorawan-gw/lora_pkt_fwd -c /opt/lorawan-gw/meshcore_rx.json
+ExecStopPost=-/usr/bin/timeout 0.3 /usr/bin/gpioset -c gpiochip0 0=1 2=1
+Restart=on-failure
+RestartSec=10
+
+[Install]
+WantedBy=multi-user.target

@@ -1,0 +1,18 @@
+[Unit]
+Description=MeshCore chat web
+After=network.target meshcore-fwd.service
+Wants=meshcore-fwd.service
+
+[Service]
+DynamicUser=yes
+StateDirectory=meshcore-chat
+ExecStart=/usr/bin/python3 -u /opt/meshcore-chat/meshcore_chat.py
+Restart=always
+RestartSec=5
+NoNewPrivileges=yes
+ProtectSystem=strict
+ProtectHome=yes
+PrivateTmp=yes
+
+[Install]
+WantedBy=multi-user.target

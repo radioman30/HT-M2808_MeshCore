@@ -1,0 +1,42 @@
+/dts-v1/;
+/plugin/;
+/* Heltec Indoor Hotspot Rev1.2 (HT-M2808, RK3328) - completari peste rk3328-heltec.dtb */
+/ {
+	compatible = "rockchip,rk3328";
+	fragment@0 {
+		target = <&gpio3>;
+		__overlay__ {
+			usb-5v-hog {
+				gpio-hog;
+				gpios = <5 0>, <7 0>;	/* GPIO3_A5 usb_5v_en, GPIO3_A7 usb_en */
+				output-high;
+				line-name = "usb_5v_en";
+			};
+		};
+	};
+	fragment@1 {
+		target = <&gpio2>;
+		__overlay__ {
+			hub-rst-hog {
+				gpio-hog;
+				gpios = <3 0>;		/* GPIO2_A3 hub_rst */
+				output-high;
+				line-name = "hub_rst";
+			};
+		};
+	};
+	fragment@2 {
+		target = <&sdio_pwrseq>;	/* AP6256 are nevoie de LPO 32 kHz de la RK805 */
+		__overlay__ {
+			clocks = <&rk805 1>;
+			clock-names = "ext_clock";
+		};
+	};
+	fragment@3 {
+		target = <&usbdrd3>;		/* controler USB3 (dwc3), activ si in firmware-ul original */
+		__overlay__ {
+			dr_mode = "host";
+			status = "okay";
+		};
+	};
+};

@@ -1,0 +1,21 @@
+{
+ "node_name": "HT-M2808-1",
+ "http_port": 8081,
+ "freq_mhz": 869.525,
+ "sf": 8,
+ "bw_khz": 125,
+ "cr": "4/8",
+ "preamble": 8,
+ "tx_power": 14,
+ "duty_cycle_pct": 10.0,
+ "channels": [
+  {
+   "name": "M2808",
+   "psk": "PUNE_AICI_CHEIA_CANALULUI_PRIVAT_BASE64="
+  },
+  {
+   "name": "Public",
+   "psk": "izOH6cXN6mrJ5e26oRXNcg=="
+  }
+ ]
+}

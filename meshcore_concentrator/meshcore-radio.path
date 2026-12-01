@@ -1,0 +1,9 @@
+[Unit]
+Description=Aplica setarile radio salvate din pagina MeshCore chat
+
+[Path]
+PathChanged=/var/lib/private/meshcore-chat/radio.json
+Unit=meshcore-radio.service
+
+[Install]
+WantedBy=multi-user.target

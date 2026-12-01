@@ -1,0 +1,9 @@
+[Unit]
+Description=Aplica setarile de retea cerute din pagina MeshCore chat
+
+[Path]
+PathChanged=/var/lib/private/meshcore-chat/network-request.json
+Unit=meshcore-net.service
+
+[Install]
+WantedBy=multi-user.target

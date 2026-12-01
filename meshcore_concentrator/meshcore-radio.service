@@ -1,0 +1,6 @@
+[Unit]
+Description=Reporneste forwarder-ul MeshCore cu setarile noi
+
+[Service]
+Type=oneshot
+ExecStart=/bin/systemctl restart meshcore-fwd.service

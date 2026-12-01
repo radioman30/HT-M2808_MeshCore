@@ -1,0 +1,438 @@
+<!doctype html>
+<html lang="ro">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>MeshCore Chat</title>
+<style>
+:root{--bg:#f4f5f7;--card:#fff;--fg:#1c1f24;--mut:#6b7280;--line:#e3e5e9;--acc:#0f766e;--own:#d9f2ee;--bad:#b42318;--ok:#15803d;--s1:#2a78d6;--s2:#eb6834;--grid:#eceef1}
+@media (prefers-color-scheme:dark){:root{--bg:#111418;--card:#1a1f25;--fg:#e6e8eb;--mut:#9aa3ad;--line:#2a3038;--acc:#2dd4bf;--own:#123b37;--bad:#f97066;--ok:#4ade80;--s1:#3987e5;--s2:#d95926;--grid:#242a31}}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--fg);font:15px/1.4 system-ui,-apple-system,Segoe UI,Roboto,sans-serif;height:100dvh;display:flex;flex-direction:column}
+header{padding:10px 16px;background:var(--card);border-bottom:1px solid var(--line);display:flex;flex-wrap:wrap;gap:6px 14px;align-items:center}
+header h1{font-size:17px;margin:0;font-weight:650}
+.st{font-size:12.5px;color:var(--mut);display:flex;gap:12px;flex-wrap:wrap}
+.dot{display:inline-block;width:8px;height:8px;border-radius:50%;background:var(--bad);margin-right:5px;vertical-align:1px}
+.dot.ok{background:var(--ok)}
+nav{display:flex;background:var(--card);border-bottom:1px solid var(--line);overflow-x:auto}
+nav button{flex:1;border:0;background:none;color:var(--mut);padding:10px;font:inherit;cursor:pointer;border-bottom:2px solid transparent;white-space:nowrap}
+nav button.on{color:var(--acc);border-color:var(--acc);font-weight:600}
+main{flex:1;overflow:hidden;display:flex;flex-direction:column}
+.view{flex:1;overflow:auto;padding:12px 16px;display:none}
+.view.on{display:block}
+#msgs{display:flex;flex-direction:column;gap:8px}
+.m{max-width:min(620px,88%);background:var(--card);border:1px solid var(--line);border-radius:12px;padding:7px 11px}
+.m.own{align-self:flex-end;background:var(--own)}
+.m.dm{border-left:3px solid var(--acc)}
+.m .who{font-weight:600;font-size:13px;color:var(--acc)}
+.m .txt{white-space:pre-wrap;word-wrap:break-word}
+.m .meta{font-size:11.5px;color:var(--mut);margin-top:2px}
+.m .meta .ok{color:var(--ok);font-weight:600}
+.m .meta .bad{color:var(--bad);font-weight:600}
+.empty{color:var(--mut);text-align:center;margin-top:30px}
+form{display:flex;gap:8px;padding:10px 16px;background:var(--card);border-top:1px solid var(--line)}
+select,input,button.send{font:inherit;border:1px solid var(--line);border-radius:10px;padding:9px 11px;background:var(--bg);color:var(--fg)}
+#ch{max-width:40%}
+input{flex:1;min-width:0}
+button.send{background:var(--acc);color:#fff;border-color:var(--acc);font-weight:600;cursor:pointer}
+@media (prefers-color-scheme:dark){button.send{color:#0b1a18}}
+button.send:disabled{opacity:.5}
+button.sm{font:inherit;font-size:12.5px;padding:3px 10px;border-radius:8px;border:1px solid var(--acc);background:none;color:var(--acc);cursor:pointer}
+#err{color:var(--bad);font-size:12.5px;padding:0 16px 8px;background:var(--card)}
+#err:empty{display:none}
+.cnt{font-size:11.5px;color:var(--mut);align-self:center}
+table{width:100%;border-collapse:collapse;font-size:13.5px}
+th,td{text-align:left;padding:6px 8px;border-bottom:1px solid var(--line);vertical-align:top}
+th{color:var(--mut);font-weight:600;font-size:12px}
+.mono{font-family:ui-monospace,Consolas,monospace;font-size:12px}
+.tag{display:inline-block;padding:1px 7px;border-radius:9px;background:var(--line);font-size:11.5px}
+.wrap{overflow-x:auto}
+form.set{display:flex;flex-direction:column;gap:12px;max-width:420px;padding:0;background:none;border:0}
+form.set label{display:flex;flex-direction:column;gap:4px;font-size:13px;color:var(--mut)}
+form.set label.chk{flex-direction:row;align-items:center;gap:8px;font-size:15px;color:var(--fg)}
+form.set label.chk input{flex:none;width:18px;height:18px}
+form.set input,form.set select{font-size:15px;color:var(--fg)}
+form.set input[type=range]{padding:0}
+.row2{display:flex;gap:10px}.row2 label{flex:1}
+.hint{font-size:12.5px;color:var(--mut);margin:0}
+.hint.bad{color:var(--bad)}
+.key{word-break:break-all}
+h3.sec{font-size:15px;margin:26px 0 6px;padding-top:16px;border-top:1px solid var(--line)}
+.pend{max-width:420px;border:1px solid var(--acc);border-radius:10px;padding:10px 12px;margin:8px 0 12px}
+.pend p{margin:0 0 8px;font-size:13.5px}
+.tiles{display:grid;grid-template-columns:repeat(auto-fit,minmax(130px,1fr));gap:10px;margin-bottom:14px}
+.tile{background:var(--card);border:1px solid var(--line);border-radius:10px;padding:10px 12px}
+.tile .v{font-size:22px;font-weight:650;font-variant-numeric:tabular-nums}
+.tile .l{font-size:12px;color:var(--mut)}
+.charts{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,420px),1fr));gap:14px}
+.chart{background:var(--card);border:1px solid var(--line);border-radius:10px;padding:10px 12px;position:relative}
+.chart h4{margin:0;font-size:14px}
+.chart .sub{font-size:12px;color:var(--mut);margin:0 0 6px}
+.chart svg{width:100%;height:170px;display:block;overflow:visible}
+.chart svg text{fill:var(--mut);font-size:11px;font-variant-numeric:tabular-nums}
+.legend{display:flex;gap:14px;font-size:12px;color:var(--mut);margin:0 0 4px}
+.sw{display:inline-block;width:10px;height:10px;border-radius:2px;margin-right:5px;vertical-align:-1px}
+.tip{position:absolute;pointer-events:none;background:var(--fg);color:var(--bg);font-size:12px;line-height:1.35;padding:5px 8px;border-radius:6px;white-space:nowrap;display:none;z-index:2}
+</style>
+</head>
+<body>
+<header>
+  <h1 id="title">MeshCore Chat</h1>
+  <div class="st"><span><span id="fdot" class="dot"></span><span id="fwd">concentrator…</span></span><span id="radio"></span><span id="duty"></span><span id="rep"></span><span id="env"></span></div>
+</header>
+<nav><button data-v="chat" class="on">Chat</button><button data-v="nodes">Noduri</button><button data-v="stats">Statistici</button><button data-v="traffic">Trafic</button><button data-v="settings">Setări</button></nav>
+<main>
+  <div id="chat" class="view on"><div id="msgs"><div class="empty">Niciun mesaj încă. Mesajele de pe canale și cele directe apar aici.</div></div></div>
+  <div id="nodes" class="view"><div class="wrap"><table><thead><tr><th>Nume</th><th>Tip</th><th>Hop</th><th>RSSI / SNR</th><th>Locație</th><th>Ultima dată</th><th>Cheie</th><th></th></tr></thead><tbody id="nbody"></tbody></table></div><p class="empty" id="nempty">Niciun anunț (Advert) primit încă.</p></div>
+  <div id="stats" class="view">
+    <div class="tiles" id="tiles"></div>
+    <div class="charts">
+      <div class="chart" id="c_rx"><h4>Pachete recepționate</h4><p class="sub">pe oră, ultimele 24 h (fără copii)</p><svg></svg><div class="tip"></div></div>
+      <div class="chart" id="c_tx"><h4>Emisii</h4><p class="sub">pe oră, ultimele 24 h</p><div class="legend"><span><span class="sw" style="background:var(--s1)"></span>proprii</span><span><span class="sw" style="background:var(--s2)"></span>retransmise (repetor)</span></div><svg></svg><div class="tip"></div></div>
+      <div class="chart" id="c_rssi"><h4>RSSI mediu</h4><p class="sub">dBm, la 10 minute</p><svg></svg><div class="tip"></div></div>
+      <div class="chart" id="c_snr"><h4>SNR mediu</h4><p class="sub">dB, la 10 minute</p><svg></svg><div class="tip"></div></div>
+      <div class="chart" id="c_temp"><h4>Temperatură</h4><p class="sub">°C, medie la 10 minute (AHT21)</p><svg></svg><div class="tip"></div></div>
+      <div class="chart" id="c_hum"><h4>Umiditate</h4><p class="sub">%, medie la 10 minute (AHT21)</p><svg></svg><div class="tip"></div></div>
+      <div class="chart" id="c_pres"><h4>Presiune</h4><p class="sub" id="c_pres_sub">hPa, medie la 10 minute (BMP180)</p><svg></svg><div class="tip"></div></div>
+    </div>
+  </div>
+  <div id="settings" class="view">
+    <form id="sf" class="set" autocomplete="off">
+      <label>Numele nodului<input id="s_name" maxlength="24"></label>
+      <label>Frecvență (MHz)<input id="s_freq" type="number" step="0.001" min="863" max="870"></label>
+      <label>Lățime de bandă<select id="s_bw"></select></label>
+      <label>Spreading factor<select id="s_sf"></select></label>
+      <label>Coding rate<select id="s_cr"></select></label>
+      <label>Putere emisie: <b id="s_pwv"></b><input id="s_pw" type="range" step="1"></label>
+      <p class="hint" id="s_band"></p>
+      <button class="send" id="s_save">Salvează</button>
+      <p id="s_msg" class="hint"></p>
+      <p class="hint">Ambele plăci trebuie să aibă aceeași frecvență, lățime de bandă, SF și CR ca să se audă. Schimbarea frecvenței, lățimii de bandă, SF-ului sau CR-ului repornește concentratorul (câteva secunde).</p>
+    </form>
+    <h3 class="sec">Repetor și anunț</h3>
+    <form id="ff" class="set" autocomplete="off">
+      <label class="chk"><input type="checkbox" id="f_rep"> Retransmite pachetele altor noduri (repetor)</label>
+      <label>Hop-uri maxime la retransmitere<select id="f_hops"></select></label>
+      <label>Anunț automat (advert)<select id="f_adv"></select></label>
+      <div class="row2">
+        <label>Latitudine (opțional)<input id="f_lat" inputmode="decimal" placeholder="44.4268"></label>
+        <label>Longitudine (opțional)<input id="f_lon" inputmode="decimal" placeholder="26.1025"></label>
+      </div>
+      <label>Altitudinea plăcii (m, opțional)<input id="f_alt" inputmode="numeric" placeholder="ex. 85"></label>
+      <label>Corecție presiune (hPa, se adună la citirea BMP)<input id="f_poff" inputmode="decimal" placeholder="0"></label>
+      <div class="row2">
+        <label>Trimite datele senzorilor<select id="f_envtx"></select></label>
+        <label>pe canalul<select id="f_envch"></select></label>
+      </div>
+      <p class="hint">Cu altitudinea completată, presiunea se afișează redusă la nivelul mării, ca la stațiile meteo.</p>
+      <button class="send" id="f_save">Salvează</button>
+      <p id="f_msg" class="hint"></p>
+      <p class="hint">Repetorul retransmite o singură dată fiecare pachet auzit, după o pauză aleatoare, și respectă limita de timp de emisie pe oră. Retransmisiile consumă din aceeași limită ca mesajele tale.</p>
+    </form>
+    <p class="hint" style="margin-top:14px">Cheia publică a plăcii: <span class="mono key" id="f_key"></span></p>
+    <p class="hint" id="f_last"></p>
+    <p style="margin:10px 0 4px;display:flex;gap:8px;flex-wrap:wrap"><button class="send" id="a_now" type="button">Trimite anunț acum</button><button class="send" id="e_now" type="button">Trimite datele senzorilor acum</button></p>
+    <p id="a_msg" class="hint"></p>
+    <p class="hint">Pentru mesaje directe, celălalt nod trebuie să fi primit anunțul plăcii (în aplicația MeshCore apare la Contacte), iar placa trebuie să fi primit anunțul lui (apare în fila Noduri).</p>
+    <h3 class="sec">Rețea (cablu Ethernet)</h3>
+    <p class="hint" id="n_live"></p>
+    <div id="n_pending" class="pend" hidden>
+      <p id="n_ptext"></p>
+      <button class="send" id="n_confirm" type="button">Confirmă setările de rețea</button>
+    </div>
+    <form id="nf" class="set" autocomplete="off">
+      <label>Mod<select id="n_mode">
+        <option value="static+dhcp">IP static + DHCP (recomandat)</option>
+        <option value="static">Doar IP static</option>
+        <option value="dhcp">Doar DHCP (automat)</option>
+      </select></label>
+      <div id="n_static" class="set" style="display:flex;flex-direction:column;gap:12px">
+        <label>Adresă IP<input id="n_addr" placeholder="192.168.0.171" inputmode="decimal"></label>
+        <label>Mască<select id="n_prefix"></select></label>
+        <label>Gateway (router)<input id="n_gw" placeholder="192.168.0.1" inputmode="decimal"></label>
+        <label>Servere DNS (separate prin virgulă)<input id="n_dns" placeholder="192.168.0.1, 1.1.1.1"></label>
+      </div>
+      <button class="send" id="n_save">Aplică setările de rețea</button>
+      <p id="n_msg" class="hint"></p>
+      <p class="hint">După aplicare ai 2 minute să confirmi din pagină (la adresa nouă, dacă s-a schimbat). Dacă nu confirmi, placa revine singură la setările vechi, ca să nu rămâi fără acces.</p>
+    </form>
+  </div>
+  <div id="traffic" class="view"><div class="wrap"><table><thead><tr><th>Ora</th><th>Tip</th><th>Rutare</th><th>Hop</th><th>Oct.</th><th>RSSI / SNR</th><th></th></tr></thead><tbody id="tbody"></tbody></table></div></div>
+</main>
+<div id="err"></div>
+<form id="f" autocomplete="off">
+  <select id="ch" aria-label="Destinație"></select>
+  <input id="t" maxlength="150" placeholder="Scrie un mesaj…" aria-label="Mesaj">
+  <span class="cnt" id="cnt"></span>
+  <button class="send" id="b">Trimite</button>
+</form>
+<script>
+const $=id=>document.getElementById(id);
+let since=0,rev=0,nodeName='',ready=false,contactsSig='',lastNow=Date.now()/1000;
+const enc=new TextEncoder();
+const fmtT=t=>new Date(t*1000).toLocaleTimeString('ro-RO',{hour:'2-digit',minute:'2-digit',second:'2-digit'});
+const fmtHM=t=>new Date(t*1000).toLocaleTimeString('ro-RO',{hour:'2-digit',minute:'2-digit'});
+const ago=s=>s<60?Math.round(s)+' s':s<3600?Math.round(s/60)+' min':s<86400?Math.round(s/3600)+' h':Math.round(s/86400)+' zile';
+function el(tag,cls,text){const e=document.createElement(tag);if(cls)e.className=cls;if(text!=null)e.textContent=text;return e}
+function show(v){
+  document.querySelectorAll('nav button').forEach(x=>x.classList.toggle('on',x.dataset.v===v));
+  document.querySelectorAll('.view').forEach(x=>x.classList.toggle('on',x.id===v));
+  $('f').style.display=v==='chat'?'flex':'none';$('err').textContent='';
+  if(v==='settings'){loadSettings();loadNet(true)}
+  if(v==='stats')loadStats();
+}
+document.querySelectorAll('nav button').forEach(b=>b.onclick=()=>show(b.dataset.v));
+
+/* ------------------------------------------------ setări radio */
+let S=null;
+const mw=d=>Math.round(Math.pow(10,d/10));
+function bandOf(f,bw){const lo=f-bw/2000,hi=f+bw/2000;return S.bands.find(b=>lo>=b.lo-1e-9&&hi<=b.hi+1e-9)}
+function fillSel(id,vals,cur,fmt){const e=$(id);e.innerHTML='';vals.forEach(v=>{const o=el('option',null,fmt?fmt(v):v);o.value=v;if(String(v)===String(cur))o.selected=true;e.append(o)})}
+function updBand(){
+  const f=parseFloat($('s_freq').value),bw=parseInt($('s_bw').value),b=isNaN(f)?null:bandOf(f,bw);
+  const pw=$('s_pw');
+  if(b){pw.max=b.pmax;if(+pw.value>b.pmax)pw.value=b.pmax;
+    $('s_band').className='hint';$('s_band').textContent='Banda '+b.lo+'–'+b.hi+' MHz: maxim '+b.pmax+' dBm ('+mw(b.pmax)+' mW), emisie maxim '+b.duty+'% din timp.';$('s_save').disabled=false}
+  else{$('s_band').className='hint bad';$('s_band').textContent='Frecvența cu lățimea de bandă aleasă iese din benzile permise: '+S.bands.map(b=>b.lo+'–'+b.hi).join(', ')+' MHz.';$('s_save').disabled=true}
+  $('s_pwv').textContent=pw.value+' dBm ('+mw(+pw.value)+' mW)';
+}
+async function loadSettings(){
+  const j=await (await fetch('/api/settings',{cache:'no-store'})).json();S=j;const c=j.settings;
+  $('s_name').value=c.node_name;$('s_freq').value=c.freq_mhz;
+  fillSel('s_bw',j.bws,c.bw_khz,v=>v+' kHz');fillSel('s_sf',j.sfs,c.sf,v=>'SF'+v);fillSel('s_cr',j.crs,c.cr);
+  $('s_pw').min=j.pmin;$('s_pw').max=27;$('s_pw').value=c.tx_power;$('s_msg').textContent='';updBand();
+  const F=j.features;$('f_rep').checked=F.repeat;
+  fillSel('f_hops',[1,2,3,4,5,6,8,10,12,16,24,32],F.repeat_max_hops,v=>v+' hop');
+  fillSel('f_adv',j.advert_hours,F.advert_hours,v=>v?'la fiecare '+v+' ore':'oprit (doar manual)');
+  $('f_lat').value=F.lat??'';$('f_lon').value=F.lon??'';$('f_alt').value=F.altitude_m??'';$('f_poff').value=F.pres_offset||'';
+  fillSel('f_envtx',j.env_tx_min,F.env_tx_min,v=>!v?'oprit':v<60?'la fiecare '+v+' min':v===60?'la fiecare oră':'la fiecare '+v/60+' ore');
+  fillSel('f_envch',j.channels.filter(c=>c!=='Public'),F.env_channel,v=>'#'+v);$('f_msg').textContent='';
+  $('f_key').textContent=j.me.pubkey;
+  $('f_last').textContent=j.me.last_advert?'Ultimul anunț trimis: '+new Date(j.me.last_advert*1000).toLocaleString('ro-RO'):'Niciun anunț trimis încă.';
+}
+$('ff').onsubmit=async ev=>{
+  ev.preventDefault();$('f_msg').className='hint';$('f_msg').textContent='Se salvează…';
+  const body={repeat:$('f_rep').checked,repeat_max_hops:+$('f_hops').value,advert_hours:+$('f_adv').value,lat:$('f_lat').value.trim().replace(',','.'),lon:$('f_lon').value.trim().replace(',','.'),altitude_m:$('f_alt').value.trim(),pres_offset:$('f_poff').value.trim().replace(',','.'),env_tx_min:+$('f_envtx').value,env_channel:$('f_envch').value};
+  try{const j=await (await fetch('/api/features',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(body)})).json();
+    if(j.ok){$('f_msg').textContent='Salvat.'+(j.features.repeat?' Repetorul e pornit.':' Repetorul e oprit.')}else{$('f_msg').className='hint bad';$('f_msg').textContent=j.error}}
+  catch(e){$('f_msg').className='hint bad';$('f_msg').textContent='Eroare de rețea.'}
+};
+$('e_now').onclick=async()=>{
+  $('a_msg').className='hint';$('a_msg').textContent='Se trimite…';
+  try{const j=await (await fetch('/api/envsend',{method:'POST',headers:{'Content-Type':'application/json'},body:'{}'})).json();
+    if(j.ok){$('a_msg').textContent='Trimis pe #'+j.message.channel+': '+j.message.text}else{$('a_msg').className='hint bad';$('a_msg').textContent=j.error}}
+  catch(e){$('a_msg').className='hint bad';$('a_msg').textContent='Eroare de rețea.'}
+};
+$('a_now').onclick=async()=>{
+  $('a_msg').className='hint';$('a_msg').textContent='Se trimite…';
+  try{const j=await (await fetch('/api/advert',{method:'POST',headers:{'Content-Type':'application/json'},body:'{}'})).json();
+    if(j.ok){$('a_msg').textContent='Anunț trimis.';setTimeout(loadSettings,1500)}else{$('a_msg').className='hint bad';$('a_msg').textContent=j.error}}
+  catch(e){$('a_msg').className='hint bad';$('a_msg').textContent='Eroare de rețea.'}
+};
+
+/* ------------------------------------------------ rețea */
+const MASKS={8:'255.0.0.0',16:'255.255.0.0',20:'255.255.240.0',22:'255.255.252.0',23:'255.255.254.0',24:'255.255.255.0',25:'255.255.255.128',26:'255.255.255.192',27:'255.255.255.224',28:'255.255.255.240',29:'255.255.255.248',30:'255.255.255.252'};
+let netLoaded=false;
+function netMode(){$('n_static').style.display=$('n_mode').value==='dhcp'?'none':'flex'}
+$('n_mode').onchange=netMode;
+async function loadNet(force){
+  let j;try{j=await (await fetch('/api/network',{cache:'no-store'})).json()}catch(e){return}
+  const L=j.live||{};$('n_live').textContent='Acum: '+((L.addresses||[]).join(', ')||'fără IP')+(L.gateway?' · gateway '+L.gateway:'');
+  if(!netLoaded||force){const c=j.config||{mode:'dhcp'};
+    fillSel('n_prefix',Object.keys(MASKS).map(Number),c.prefix||24,v=>'/'+v+' ('+MASKS[v]+')');
+    $('n_mode').value=c.mode;$('n_addr').value=c.address||'';$('n_gw').value=c.gateway||'';$('n_dns').value=(c.dns||[]).join(', ');netMode();netLoaded=true}
+  const st=j.status;
+  if(st&&st.state==='pending'&&st.deadline*1000>Date.now()){
+    const left=Math.max(0,Math.round(st.deadline-Date.now()/1000));
+    const a=st.net&&st.net.address?' Dacă adresa s-a schimbat, deschide http://'+st.net.address+':8081 și confirmă de acolo.':'';
+    $('n_ptext').textContent='Setări noi aplicate. Confirmă în '+left+' s, altfel placa revine la cele vechi.'+a;
+    $('n_confirm').dataset.id=st.id;$('n_pending').hidden=false;$('n_save').disabled=true}
+  else{$('n_pending').hidden=true;$('n_save').disabled=false;
+    if(st&&st.state==='reverted'&&Date.now()/1000-st.t<300){$('n_msg').className='hint bad';$('n_msg').textContent='Setările nu au fost confirmate; placa a revenit la cele vechi.'}
+    if(st&&st.state==='error'&&Date.now()/1000-st.t<300){$('n_msg').className='hint bad';$('n_msg').textContent=st.error}}
+}
+$('n_confirm').onclick=async()=>{
+  const j=await (await fetch('/api/network/confirm',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({id:$('n_confirm').dataset.id})})).json();
+  $('n_msg').className=j.ok?'hint':'hint bad';$('n_msg').textContent=j.ok?'Confirmat. Setările de rețea rămân.':j.error;setTimeout(()=>loadNet(true),1500)};
+$('nf').onsubmit=async ev=>{
+  ev.preventDefault();$('n_msg').className='hint';$('n_msg').textContent='Se aplică…';
+  const body={mode:$('n_mode').value,address:$('n_addr').value,prefix:+$('n_prefix').value,gateway:$('n_gw').value,dns:$('n_dns').value.split(',').map(x=>x.trim()).filter(Boolean)};
+  try{const j=await (await fetch('/api/network',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(body)})).json();
+    if(j.ok){$('n_msg').textContent='Trimis. Placa aplică setările în câteva secunde…'}else{$('n_msg').className='hint bad';$('n_msg').textContent=j.error}}
+  catch(e){$('n_msg').className='hint bad';$('n_msg').textContent='Legătura s-a întrerupt (normal dacă s-a schimbat adresa).'}
+};
+setInterval(()=>{if($('settings').classList.contains('on'))loadNet(false)},2000);
+['s_freq','s_bw','s_pw'].forEach(id=>$(id).addEventListener('input',updBand));
+$('sf').onsubmit=async ev=>{
+  ev.preventDefault();$('s_save').disabled=true;$('s_msg').className='hint';$('s_msg').textContent='Se salvează…';
+  const body={node_name:$('s_name').value,freq_mhz:parseFloat($('s_freq').value),bw_khz:+$('s_bw').value,sf:+$('s_sf').value,cr:$('s_cr').value,tx_power:+$('s_pw').value};
+  try{const j=await (await fetch('/api/settings',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(body)})).json();
+    if(j.ok){$('s_msg').textContent=j.radio_restart?'Salvat. Concentratorul repornește cu noile setări radio.':'Salvat.';nodeName=j.settings.node_name;ready=false}
+    else{$('s_msg').className='hint bad';$('s_msg').textContent=j.error}}
+  catch(e){$('s_msg').className='hint bad';$('s_msg').textContent='Eroare de rețea.'}
+  updBand();
+};
+
+/* ------------------------------------------------ chat */
+const STATUS={trimis:['trimis, aștept confirmare',''],retrimis:['retrimis',''],livrat:['livrat ✓','ok'],neconfirmat:['neconfirmat','bad'],'eșuat':['netrimis (limită de emisie)','bad']};
+function addMsg(m){
+  const box=$('msgs');const e=box.querySelector('.empty');if(e)e.remove();
+  const atBottom=$('chat').scrollHeight-$('chat').scrollTop-$('chat').clientHeight<60;
+  const d=el('div','m'+(m.own?' own':'')+(m.dm?' dm':''));d.dataset.id=m.id;
+  const who=m.dm?(m.own?'Eu → '+m.peer:(m.from||'?')+' · privat'):(m.from||'?')+(m.channel!=='Public'?' · #'+m.channel:'');
+  d.append(el('div','who',who),el('div','txt',m.text));
+  const meta=el('div','meta');d.append(meta);setMeta(meta,m);box.append(d);
+  if(atBottom||m.own)$('chat').scrollTop=$('chat').scrollHeight;
+}
+function setMeta(meta,m){
+  meta.textContent=fmtT(m.t);
+  let s='';
+  if(m.own&&m.dm){const st=STATUS[m.status]||[m.status||'',''];
+    meta.append(' · ');const sp=el('span',st[1],st[0]+(m.status==='retrimis'?' (încercarea '+m.attempt+')':''));meta.append(sp);return}
+  if(m.own)s=' · trimis'+(m.airtime_ms?' ('+m.airtime_ms+' ms în aer)':'');
+  else{s=' · '+(m.min_hops===0?'direct':m.min_hops+' hop');if(m.rssi!=null)s+=' · '+m.rssi+' dBm / '+m.snr+' dB';if(m.copies>1)s+=' · auzit de '+m.copies+' ori'}
+  meta.append(s);
+}
+function fillDest(channels,nodes){
+  const contacts=nodes.filter(n=>n.kind==='chat'&&n.pubkey);
+  const sig=channels.join('|')+'#'+contacts.map(n=>n.pubkey+(n.name||'')).join('|');
+  if(sig===contactsSig)return;contactsSig=sig;
+  const sel=$('ch'),cur=sel.value;sel.innerHTML='';
+  const g1=el('optgroup');g1.label='Canale';channels.forEach(c=>{const o=el('option',null,'#'+c);o.value='c:'+c;g1.append(o)});sel.append(g1);
+  if(contacts.length){const g2=el('optgroup');g2.label='Mesaj direct';
+    contacts.forEach(n=>{const o=el('option',null,'@'+(n.name||n.pubkey.slice(0,8)));o.value='d:'+n.pubkey;g2.append(o)});sel.append(g2)}
+  if([...sel.options].some(o=>o.value===cur))sel.value=cur;
+  count();
+}
+function writeTo(pk){show('chat');$('ch').value='d:'+pk;count();$('t').focus()}
+async function poll(){
+  try{
+    const r=await fetch('/api/state?since='+since+'&rev='+rev,{cache:'no-store'});const j=await r.json();lastNow=j.now;
+    if(!ready){nodeName=j.node_name;$('title').textContent='MeshCore Chat · '+nodeName;$('radio').textContent=j.radio;ready=true}
+    fillDest(j.channels,j.nodes);
+    j.messages.forEach(m=>{
+      const ex=document.querySelector('.m[data-id="'+m.id+'"]');
+      if(ex)setMeta(ex.querySelector('.meta'),m);else if(m.id>since)addMsg(m);
+      since=Math.max(since,m.id)});
+    rev=j.rev;
+    const st=j.stats;$('fdot').className='dot'+(st.fwd_ok?' ok':'');
+    $('fwd').textContent=st.fwd_ok?'concentrator activ · RX '+st.rx+' · TX '+st.tx+(st.fwd?' · retransmise '+st.fwd:'')+(st.temp!=null?' · '+st.temp+'°C':''):'concentrator neconectat';
+    $('duty').textContent='emisie/oră: '+st.duty_used_s+' / '+st.duty_max_s+' s';
+    $('rep').textContent=j.repeat?'repetor pornit':'';
+    const E=j.env||{},ev=[];if(E.temp!=null)ev.push(E.temp.toFixed(1)+' °C');if(E.hum!=null)ev.push(E.hum.toFixed(0)+' %');
+    const pp=E.pres_sea??E.pres;if(pp!=null)ev.push(pp.toFixed(1)+' hPa');$('env').textContent=ev.join(' · ');
+    const nb=$('nbody');nb.innerHTML='';$('nempty').style.display=j.nodes.length?'none':'block';
+    j.nodes.forEach(n=>{const tr=el('tr');const act=el('td');
+      if(n.kind==='chat'){const b=el('button','sm','Scrie');b.type='button';b.onclick=()=>writeTo(n.pubkey);act.append(b)}
+      tr.append(el('td',null,n.name||'(fără nume)'),el('td',null,n.kind||''),el('td',null,n.hops===0?'direct':n.hops),
+        el('td',null,n.rssi!=null?n.rssi+' / '+n.snr:''),
+        el('td','mono',n.lat!=null&&(n.lat||n.lon)?n.lat.toFixed(4)+', '+n.lon.toFixed(4):'—'),
+        el('td',null,'acum '+ago(j.now-n.last)),el('td','mono',(n.pubkey||'').slice(0,12)),act);nb.append(tr)});
+    const tb=$('tbody');tb.innerHTML='';
+    j.traffic.forEach(p=>{const tr=el('tr');const f=el('td');
+      if(p.own)f.append(el('span','tag','propriu'));else if(p.dup)f.append(el('span','tag','copie'));
+      else if(p.for_us)f.append(el('span','tag','pentru placă'));else if(p.fwd===true)f.append(el('span','tag','retransmis'));
+      tr.append(el('td',null,fmtT(p.t)),el('td',null,p.type),el('td',null,p.route),el('td',null,p.hops),el('td',null,p.len),el('td',null,p.rssi+' / '+p.snr),f);tb.append(tr)});
+  }catch(e){$('fdot').className='dot';$('fwd').textContent='fără legătură cu placa'}
+}
+function count(){const dm=$('ch').value.startsWith('d:');const n=enc.encode((dm?'':nodeName+': ')+$('t').value).length;$('cnt').textContent=n+'/150';return n}
+$('t').oninput=count;$('ch').onchange=count;
+$('f').onsubmit=async ev=>{
+  ev.preventDefault();const text=$('t').value.trim();if(!text)return;
+  if(count()>150){$('err').textContent='Mesaj prea lung.';return}
+  $('b').disabled=true;$('err').textContent='';
+  const v=$('ch').value,body=v.startsWith('d:')?{dm:v.slice(2),text}:{channel:v.slice(2),text};
+  try{const r=await fetch('/api/send',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(body)});
+    const j=await r.json();if(!j.ok)$('err').textContent=j.error;else{$('t').value='';count();await poll()}}
+  catch(e){$('err').textContent='Eroare de rețea.'}
+  $('b').disabled=false;$('t').focus();
+};
+
+/* ------------------------------------------------ statistici */
+const NS='http://www.w3.org/2000/svg';
+function sv(tag,a,p){const e=document.createElementNS(NS,tag);for(const k in a)e.setAttribute(k,a[k]);if(p)p.append(e);return e}
+function niceMax(v){if(!(v>0))return 1;const p=Math.pow(10,Math.floor(Math.log10(v)));for(const m of [1,2,2.5,5,10])if(m*p>=v)return m*p}
+function tipAt(box,html,x,y){const t=box.querySelector('.tip');t.innerHTML=html;t.style.display='block';
+  const bw=box.clientWidth,tw=t.offsetWidth;t.style.left=Math.min(Math.max(x-tw/2,4),bw-tw-4)+'px';t.style.top=(y-t.offsetHeight-8)+'px'}
+function tipOff(box){box.querySelector('.tip').style.display='none'}
+const PAD={l:34,r:6,t:8,b:20};
+function frame(box,ymin,ymax,ticks,fmtY){
+  const svg=box.querySelector('svg');svg.innerHTML='';const W=svg.clientWidth||400,H=170;svg.setAttribute('viewBox','0 0 '+W+' '+H);
+  const iw=W-PAD.l-PAD.r,ih=H-PAD.t-PAD.b,y=v=>PAD.t+ih-(v-ymin)/(ymax-ymin)*ih;
+  for(let i=0;i<=ticks;i++){const v=ymin+(ymax-ymin)*i/ticks,yy=y(v);
+    sv('line',{x1:PAD.l,x2:W-PAD.r,y1:yy,y2:yy,stroke:i===0?'var(--line)':'var(--grid)','stroke-width':1},svg);
+    const t=sv('text',{x:PAD.l-6,y:yy+4,'text-anchor':'end'},svg);t.textContent=fmtY(v)}
+  return {svg,W,H,iw,ih,y};
+}
+function xLabels(f,n,xAt,times,every){for(let i=0;i<n;i++){if(i%every)continue;const t=sv('text',{x:xAt(i),y:f.H-5,'text-anchor':'middle'},f.svg);t.textContent=fmtHM(times[i])}}
+function drawBars(id,rows,keys,colors,names){
+  const box=$(id);const tot=rows.map(r=>keys.reduce((s,k)=>s+r[k],0));const ymax=niceMax(Math.max(...tot,1));
+  const f=frame(box,0,ymax,ymax<4?ymax:4,v=>Math.round(v));const n=rows.length,slot=f.iw/n,bw=Math.max(2,Math.min(slot*0.66,24));
+  const xAt=i=>PAD.l+slot*(i+0.5);
+  rows.forEach((r,i)=>{let base=0;keys.forEach((k,ki)=>{const v=r[k];if(!v)return;
+      const y0=f.y(base),y1=f.y(base+v),top=keys.slice(ki+1).every(kk=>!r[kk]);
+      const h=Math.max(1,y0-y1-(base>0?2:0)),x=xAt(i)-bw/2,rad=top?Math.min(4,bw/2,h):0;
+      const p=sv('path',{d:`M${x},${y1+h}V${y1+rad}Q${x},${y1} ${x+rad},${y1}H${x+bw-rad}Q${x+bw},${y1} ${x+bw},${y1+rad}V${y1+h}Z`,fill:colors[ki]},f.svg);
+      base+=v});
+    const hit=sv('rect',{x:PAD.l+slot*i,y:PAD.t,width:slot,height:f.ih,fill:'transparent'},f.svg);
+    const html='<b>'+fmtHM(r.t)+'–'+fmtHM(r.t+3600)+'</b>'+keys.map((k,ki)=>'<br>'+names[ki]+': '+r[k]).join('');
+    hit.onmouseenter=hit.onmousemove=()=>tipAt(box,html,xAt(i),f.y(tot[i]));hit.onmouseleave=()=>tipOff(box)});
+  xLabels(f,n,xAt,rows.map(r=>r.t),6);
+}
+function drawLine(id,rows,key,unit,color){
+  const box=$(id);const vals=rows.map(r=>r[key]).filter(v=>v!=null);
+  if(!vals.length){const f=frame(box,0,1,1,()=>'');const t=sv('text',{x:f.W/2,y:f.H/2,'text-anchor':'middle'},f.svg);t.textContent='Fără date încă';return}
+  let lo=Math.min(...vals),hi=Math.max(...vals);const pad=Math.max(2,(hi-lo)*0.15);lo=Math.floor((lo-pad)/5)*5;hi=Math.ceil((hi+pad)/5)*5;
+  const f=frame(box,lo,hi,4,v=>Math.round(v));const n=rows.length,slot=f.iw/(n-1||1),xAt=i=>PAD.l+slot*i;
+  let d='',pen=false;rows.forEach((r,i)=>{if(r[key]==null){pen=false;return}d+=(pen?'L':'M')+xAt(i).toFixed(1)+','+f.y(r[key]).toFixed(1);pen=true});
+  sv('path',{d,fill:'none',stroke:color,'stroke-width':2,'stroke-linejoin':'round','stroke-linecap':'round'},f.svg);
+  rows.forEach((r,i)=>{if(r[key]!=null&&(i===0||rows[i-1][key]==null)&&(i===n-1||rows[i+1][key]==null))sv('circle',{cx:xAt(i),cy:f.y(r[key]),r:2.5,fill:color},f.svg)});
+  const cross=sv('line',{y1:PAD.t,y2:PAD.t+f.ih,stroke:'var(--mut)','stroke-width':1,'stroke-dasharray':'3 3',visibility:'hidden'},f.svg);
+  const dot=sv('circle',{r:4,fill:color,stroke:'var(--card)','stroke-width':2,visibility:'hidden'},f.svg);
+  const hit=sv('rect',{x:PAD.l,y:PAD.t,width:f.iw,height:f.ih,fill:'transparent'},f.svg);
+  hit.onmousemove=ev=>{const b=f.svg.getBoundingClientRect(),x=(ev.clientX-b.left)*f.W/b.width;let i=Math.round((x-PAD.l)/slot);i=Math.max(0,Math.min(n-1,i));
+    const r=rows[i];cross.setAttribute('x1',xAt(i));cross.setAttribute('x2',xAt(i));cross.setAttribute('visibility','visible');
+    if(r[key]!=null){dot.setAttribute('cx',xAt(i));dot.setAttribute('cy',f.y(r[key]));dot.setAttribute('visibility','visible')}else dot.setAttribute('visibility','hidden');
+    const extra=key==='rssi'&&r.rmin!=null?'<br>min '+r.rmin+' · max '+r.rmax:'';
+    tipAt(box,'<b>'+fmtHM(r.t)+'</b><br>'+(r[key]!=null?r[key]+' '+unit+extra:'fără pachete'),xAt(i)*b.width/f.W,f.y(r[key]??lo)*b.height/f.H)};
+  hit.onmouseleave=()=>{cross.setAttribute('visibility','hidden');dot.setAttribute('visibility','hidden');tipOff(box)};
+  xLabels(f,n,xAt,rows.map(r=>r.t),36);
+}
+function tile(v,l){const d=el('div','tile');d.append(el('div','v',v),el('div','l',l));return d}
+function dur(s){const d=Math.floor(s/86400),h=Math.floor(s%86400/3600),m=Math.floor(s%3600/60);return d?d+' z '+h+' h':h?h+' h '+m+' min':m+' min'}
+let statsData=null;
+async function loadStats(){
+  try{statsData=await (await fetch('/api/stats',{cache:'no-store'})).json()}catch(e){return}
+  renderStats();
+}
+function renderStats(){
+  const j=statsData;if(!j)return;const T=j.totals_24h;
+  const tl=$('tiles');tl.innerHTML='';
+  tl.append(tile(T.rx,'pachete unice / 24 h'),tile(T.dup,'copii auzite / 24 h'),tile(T.tx,'emisii proprii / 24 h'),
+    tile(j.repeat?T.fwd:'oprit',j.repeat?'retransmise / 24 h'+(T.drop?' ('+T.drop+' renunțate)':''):'repetor'),
+    tile(j.nodes_24h+' / '+j.nodes_total,'noduri auzite 24 h / total'),tile(j.duty_used_s.toFixed(1)+' s','emisie în ultima oră (max '+j.duty_max_s+' s)'),tile(dur(j.uptime_s),'de la pornirea serviciului'));
+  const E=j.env||{};
+  if(E.temp!=null)tl.append(tile(E.temp.toFixed(1)+' °C','temperatură acum'+(E.bmp180&&E.aht21?' (BMP180: '+E.bmp180.temp.toFixed(1)+')':'')));
+  if(E.hum!=null)tl.append(tile(E.hum.toFixed(0)+' %','umiditate acum'));
+  if(E.pres!=null)tl.append(tile((E.pres_sea??E.pres).toFixed(1)+' hPa',E.pres_sea!=null?'presiune la nivelul mării':'presiune absolută'));
+  const er=Object.entries(E.errors||{});if(er.length)tl.append(tile('⚠',er.map(([k,v])=>k.toUpperCase()+': '+v).join('; ')));
+  const B=j.bucket_s,by={};j.buckets.forEach(b=>by[b.t]=b);
+  const h0=Math.floor(j.now/3600)*3600-23*3600,hours=[];
+  for(let i=0;i<24;i++){const t=h0+i*3600,r={t,rx:0,tx:0,fwd:0};for(let k=t;k<t+3600;k+=B){const b=by[k];if(b){r.rx+=b.rx;r.tx+=b.tx;r.fwd+=b.fwd}}hours.push(r)}
+  const m0=Math.floor(j.now/B)*B-143*B,mins=[];
+  for(let i=0;i<144;i++){const t=m0+i*B,b=by[t]||{};mins.push({t,rssi:b.rssi??null,snr:b.snr??null,rmin:b.rmin,rmax:b.rmax,temp:b.temp??null,hum:b.hum??null,pres:b.pres??null})}
+  drawBars('c_rx',hours,['rx'],['var(--s1)'],['pachete']);
+  drawBars('c_tx',hours,['tx','fwd'],['var(--s1)','var(--s2)'],['proprii','retransmise']);
+  drawLine('c_rssi',mins,'rssi','dBm','var(--s1)');
+  drawLine('c_snr',mins,'snr','dB','var(--s1)');
+  drawLine('c_temp',mins,'temp','°C','var(--s1)');
+  drawLine('c_hum',mins,'hum','%','var(--s1)');
+  drawLine('c_pres',mins,'pres','hPa','var(--s1)');
+  $('c_pres_sub').textContent='hPa, medie la 10 minute (BMP180)'+(j.pres_is_sea?', redusă la nivelul mării':', absolută');
+}
+setInterval(()=>{if($('stats').classList.contains('on'))loadStats()},30000);
+addEventListener('resize',()=>{if($('stats').classList.contains('on'))renderStats()});
+poll();setInterval(poll,2000);
+</script>
+</body>
+</html>

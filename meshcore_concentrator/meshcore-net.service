@@ -1,0 +1,7 @@
+[Unit]
+Description=Aplica setarile de retea (cu revenire automata daca nu sunt confirmate)
+
+[Service]
+Type=oneshot
+ExecStart=/usr/bin/python3 /opt/meshcore-chat/apply_network.py
+TimeoutStartSec=300
