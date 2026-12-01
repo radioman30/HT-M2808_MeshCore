@@ -28,6 +28,12 @@ Fila Statistici (pachete, emisii, semnal, temperatură, umiditate, presiune):
 
 <img src="docs/img/web_statistics.jpg" width="800" alt="Fila Statistici din pagina web">
 
+Fila Setări: parametrii radio (verificați cu limitele benzii EU 868 MHz), repetorul, anunțul, opțiunile senzorilor
+(altitudine, corecție de presiune, mesaje periodice cu datele senzorilor). Mai jos există și secțiunea Ethernet
+(IP static / DHCP, cu revenire automată), care nu apare în captură:
+
+<img src="docs/img/web_settings.jpg" width="420" alt="Fila Setări din pagina web">
+
 Limită: concentratorul SX1303 nu poate recepționa la BW 62,5 kHz (rețeaua RO), doar ≥125 kHz.
 
 ## Note hardware

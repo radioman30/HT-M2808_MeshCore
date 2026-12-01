@@ -28,6 +28,12 @@ Statistics tab (packets, transmissions, signal, temperature, humidity, pressure)
 
 <img src="docs/img/web_statistics.jpg" width="800" alt="Statistics tab of the web interface">
 
+Settings tab: radio parameters (checked against the EU 868 MHz band limits), repeater, advert, sensor options
+(altitude, pressure correction, periodic sensor messages). Below this there is also an Ethernet section
+(static IP / DHCP with automatic rollback), not shown here:
+
+<img src="docs/img/web_settings.jpg" width="420" alt="Settings tab of the web interface">
+
 Limitation: the SX1303 concentrator cannot receive at 62.5 kHz bandwidth, only at 125 kHz or wider.
 Networks that use 62.5 kHz (such as the Romanian MeshCore network) cannot be heard.
 
