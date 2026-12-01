@@ -19,6 +19,11 @@ modul RP3328-C (Rockchip RK3328) cu Armbian, concentrator LoRa SX1303 pe SPI0.
 - Setări radio și de rețea din pagină (cu revenire automată dacă nu confirmi).
 
 ### Pagina web
+Fila Chat între cele două plăci: mesaje pe canal, un mesaj direct cu confirmare de livrare (*livrat ✓*)
+și datele senzorilor trimise periodic pe canalul privat:
+
+<img src="docs/img/web_chat.jpg" width="420" alt="Fila Chat din pagina web">
+
 Fila Statistici (pachete, emisii, semnal, temperatură, umiditate, presiune):
 
 <img src="docs/img/web_statistics.jpg" width="800" alt="Fila Statistici din pagina web">

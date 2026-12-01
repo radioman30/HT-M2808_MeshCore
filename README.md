@@ -19,6 +19,11 @@ RP3328-C module (Rockchip RK3328) running Armbian, with the SX1303 LoRa concentr
 - Radio and network settings from the web page (network changes roll back automatically if not confirmed).
 
 ### Web interface
+Chat tab between the two boards: channel messages, a direct message with delivery confirmation (*livrat ✓* = delivered),
+and the hourly sensor readings posted to the private channel:
+
+<img src="docs/img/web_chat.jpg" width="420" alt="Chat tab of the web interface">
+
 Statistics tab (packets, transmissions, signal, temperature, humidity, pressure):
 
 <img src="docs/img/web_statistics.jpg" width="800" alt="Statistics tab of the web interface">
