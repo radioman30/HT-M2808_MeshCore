@@ -1,5 +1,7 @@
 # HT-M2808 → nod MeshCore
 
+**Română** · [English](README.en.md)
+
 Heltec Indoor Hotspot Rev 1.2 (HT-M2808, fost miner Helium) refolosit ca nod MeshCore:
 modul RP3328-C (Rockchip RK3328) cu Armbian, concentrator LoRa SX1303 pe SPI0.
 
