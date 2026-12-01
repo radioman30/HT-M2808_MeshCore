@@ -35,6 +35,26 @@ Limită: concentratorul SX1303 nu poate recepționa la BW 62,5 kHz (rețeaua RO)
 
 <img src="docs/img/module_ap6256.jpg" width="400" alt="Marginea modulului RP3328-C și modulul WiFi AP6256">
 
+## Problemă cunoscută: WiFi-ul nu merge
+**Nu am reușit** să facem să meargă WiFi-ul intern (AP6256), pe niciuna dintre cele două plăci.
+
+Ce am verificat:
+- AP6256 primește alimentare de pe placă: VBAT 3,3 V, VDDIO 1,8 V, iar buck-ul intern dă 1,3 V cu WL_REG_ON activ.
+- Ceasul LPO de 32,768 kHz ajunge la el (GPIO1_D4 → pinul 24 al AP6256).
+- Device tree-ul e identic cu cel din firmware-ul original Heltec (controlerul `sdio` de la ff510000, pinii `sdmmc1`
+  GPIO1_B4…C1, reset pe GPIO1_C2, I/O la 1,8 V).
+- Driverul Linux încearcă cardul la 400/300/200/100 kHz și renunță cu
+  `mmc1: Failed to initialize a non-removable card`: AP6256 nu răspunde deloc.
+
+De ce: cu pinii trecuți pe GPIO și comandați în HIGH, **ceasul SDIO** (GPIO1_B4, pinul 69 al modulului) citește tot 0,
+iar cu placa oprită măsoară **0 Ω la masă** pe partea modulului RP3328-C. D2 și D3 sunt și ele trase jos când le
+comanzi în HIGH; CMD, D0 și D1 sunt în regulă. Fără ceas, SDIO nu merge nici pe 1 bit. E la fel pe ambele plăci,
+deci pare o nepotrivire de proiectare între revizia asta de RP3328-C și placa Heltec, nu un defect.
+Nici firmware-ul original Heltec nu avea WiFi/Bluetooth funcțional.
+
+Soluții: Ethernet (ce folosim noi), un stick WiFi USB (Ralink RT5370 merge cu `rt2800usb`) printr-un hub alimentat
+(portul USB-C nu dă 5 V) sau un mini-router de voiaj în mod client/bridge, pe portul Ethernet.
+
 ## Structură
 | Cale | Ce e |
 |---|---|

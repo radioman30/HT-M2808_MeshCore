@@ -42,6 +42,26 @@ Networks that use 62.5 kHz (such as the Romanian MeshCore network) cannot be hea
 
 <img src="docs/img/module_ap6256.jpg" width="400" alt="RP3328-C module edge and the AP6256 WiFi module">
 
+## Known issue: WiFi does not work
+We did **not** manage to get the built-in WiFi (AP6256) working, on either of the two boards.
+
+What was checked:
+- The AP6256 gets power from the board: VBAT 3.3 V, VDDIO 1.8 V, and its internal buck gives 1.3 V once WL_REG_ON is high.
+- The 32.768 kHz LPO clock is provided (GPIO1_D4 → AP6256 pin 24).
+- The device tree matches the original Heltec firmware exactly (`sdio` controller at ff510000, `sdmmc1` pins
+  GPIO1_B4…C1, reset on GPIO1_C2, 1.8 V I/O).
+- The Linux driver probes the card at 400/300/200/100 kHz and gives up with
+  `mmc1: Failed to initialize a non-removable card`: the AP6256 never answers.
+
+Why: with the pins switched to GPIO and driven high, the **SDIO clock** (GPIO1_B4, module pin 69) still reads 0,
+and it measures **0 Ω to ground** with the board unpowered, on the RP3328-C module side. D2 and D3 are also held low
+when driven high; CMD, D0 and D1 are fine. Without a clock, SDIO cannot work even in 1-bit mode. It is the same on
+both boards, so it looks like a design mismatch between this RP3328-C revision and the Heltec carrier board,
+not a defect. The original Heltec firmware had no working WiFi/Bluetooth either.
+
+Workarounds: use Ethernet (what we do), a USB WiFi stick (a Ralink RT5370 works with `rt2800usb`) through a
+powered hub (the USB-C port does not supply 5 V), or a small travel router in client/bridge mode on the Ethernet port.
+
 ## Repository layout
 | Path | Contents |
 |---|---|
