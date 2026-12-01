@@ -33,3 +33,6 @@ Limită: concentratorul SX1303 nu poate recepționa la BW 62,5 kHz (rețeaua RO)
 Dependențe: `python3-cryptography`, packet forwarder-ul `sx1302_hal` (patchuit pentru lipsa senzorului de temperatură).
 
 Nu sunt incluse: cheile canalelor, imaginile Armbian/eMMC, firmware-ul original Heltec, datasheet-urile și uneltele terțe.
+
+## Licență
+MIT — vezi [LICENSE](LICENSE).
