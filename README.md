@@ -83,8 +83,9 @@ cp armbian/heltec-wifi-fix.sh armbian/m2808-reg.py /usr/local/sbin/ && chmod +x 
 cp armbian/heltec-wifi-fix.service /etc/systemd/system/
 systemctl daemon-reload && systemctl enable heltec-wifi-fix bluetooth && reboot
 ```
-After the reboot, `ip link` should show `wlan0` and `bluetoothctl list` should show the controller. Connect to a network
-with `nmcli dev wifi connect <SSID> password <password>`.
+After the reboot, `ip link` should show `wlan0` and `bluetoothctl list` should show the controller. To join a network
+(Armbian minimal uses netplan + systemd-networkd), use `armbian-config`, or add a `wifis:` section for `wlan0` in a
+file under `/etc/netplan/` and run `netplan apply`.
 If `armbianEnv.txt` already has a `user_overlays=` line, add `heltec-m2808` to that line instead of adding a second one.
 
 Result on board 2: `wlan0` (BCM4345/9, SDIO 50 MHz) and `hci0` (BCM4345C5, BT 5.0) come up by themselves after every boot.

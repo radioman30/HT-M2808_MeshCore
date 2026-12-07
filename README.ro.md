@@ -78,8 +78,9 @@ cp armbian/heltec-wifi-fix.sh armbian/m2808-reg.py /usr/local/sbin/ && chmod +x 
 cp armbian/heltec-wifi-fix.service /etc/systemd/system/
 systemctl daemon-reload && systemctl enable heltec-wifi-fix bluetooth && reboot
 ```
-După repornire, `ip link` trebuie să arate `wlan0`, iar `bluetoothctl list` controlerul. Conectarea la o rețea se face
-cu `nmcli dev wifi connect <SSID> password <parolă>`.
+După repornire, `ip link` trebuie să arate `wlan0`, iar `bluetoothctl list` controlerul. Conectarea la o rețea
+(Armbian minimal folosește netplan + systemd-networkd) se face din `armbian-config`, sau cu o secțiune `wifis:` pentru
+`wlan0` într-un fișier din `/etc/netplan/`, urmată de `netplan apply`.
 Dacă `armbianEnv.txt` are deja o linie `user_overlays=`, adaugă `heltec-m2808` pe linia aceea, nu încă o linie.
 
 Rezultat pe placa 2: `wlan0` (BCM4345/9, SDIO 50 MHz) și `hci0` (BCM4345C5, BT 5.0) pornesc singure la fiecare boot.
