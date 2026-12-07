@@ -73,6 +73,20 @@ The fix:
     and fails with `Reset failed (-110)`.
 - On our image (Armbian 26.11, kernel 6.18), the SDIO I/O domain was already at 1.8 V.
 
+Steps on the board (Armbian with `fdtfile=rockchip/rk3328-heltec.dtb`):
+```sh
+apt install bluez python3-dbus python3-gi            # bluez is needed for Bluetooth only
+cp armbian/heltec-m2808.dts /boot/overlay-user/
+dtc -@ -I dts -O dtb -o /boot/overlay-user/heltec-m2808.dtbo /boot/overlay-user/heltec-m2808.dts
+grep -q '^user_overlays=.*heltec-m2808' /boot/armbianEnv.txt || echo 'user_overlays=heltec-m2808' >> /boot/armbianEnv.txt
+cp armbian/heltec-wifi-fix.sh armbian/m2808-reg.py /usr/local/sbin/ && chmod +x /usr/local/sbin/heltec-wifi-fix.sh
+cp armbian/heltec-wifi-fix.service /etc/systemd/system/
+systemctl daemon-reload && systemctl enable heltec-wifi-fix bluetooth && reboot
+```
+After the reboot, `ip link` should show `wlan0` and `bluetoothctl list` should show the controller. Connect to a network
+with `nmcli dev wifi connect <SSID> password <password>`.
+If `armbianEnv.txt` already has a `user_overlays=` line, add `heltec-m2808` to that line instead of adding a second one.
+
 Result on board 2: `wlan0` (BCM4345/9, SDIO 50 MHz) and `hci0` (BCM4345C5, BT 5.0) come up by themselves after every boot.
 On board 1 the AP6256 still does not answer, even though the enable pin and the LPO clock are fine. That board has
 components missing under the module, so it looks like a hardware problem on that unit.

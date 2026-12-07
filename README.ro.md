@@ -68,6 +68,20 @@ Reparația:
     încă nu e alimentat, și eșuează cu `Reset failed (-110)`.
 - Pe imaginea noastră (Armbian 26.11, kernel 6.18), domeniul I/O SDIO era deja la 1,8 V.
 
+Pașii pe placă (Armbian cu `fdtfile=rockchip/rk3328-heltec.dtb`):
+```sh
+apt install bluez python3-dbus python3-gi            # bluez trebuie doar pentru Bluetooth
+cp armbian/heltec-m2808.dts /boot/overlay-user/
+dtc -@ -I dts -O dtb -o /boot/overlay-user/heltec-m2808.dtbo /boot/overlay-user/heltec-m2808.dts
+grep -q '^user_overlays=.*heltec-m2808' /boot/armbianEnv.txt || echo 'user_overlays=heltec-m2808' >> /boot/armbianEnv.txt
+cp armbian/heltec-wifi-fix.sh armbian/m2808-reg.py /usr/local/sbin/ && chmod +x /usr/local/sbin/heltec-wifi-fix.sh
+cp armbian/heltec-wifi-fix.service /etc/systemd/system/
+systemctl daemon-reload && systemctl enable heltec-wifi-fix bluetooth && reboot
+```
+După repornire, `ip link` trebuie să arate `wlan0`, iar `bluetoothctl list` controlerul. Conectarea la o rețea se face
+cu `nmcli dev wifi connect <SSID> password <parolă>`.
+Dacă `armbianEnv.txt` are deja o linie `user_overlays=`, adaugă `heltec-m2808` pe linia aceea, nu încă o linie.
+
 Rezultat pe placa 2: `wlan0` (BCM4345/9, SDIO 50 MHz) și `hci0` (BCM4345C5, BT 5.0) pornesc singure la fiecare boot.
 Pe placa 1, AP6256 tot nu răspunde, deși pinul de pornire și ceasul LPO sunt în regulă. Placa aceea are piese lipsă
 sub modul, deci pare o problemă hardware a exemplarului.
