@@ -320,7 +320,7 @@ async function poll(){
     $('duty').textContent='emisie/oră: '+st.duty_used_s+' / '+st.duty_max_s+' s';
     $('rep').textContent=j.repeat?'repetor pornit':'';
     const E=j.env||{},ev=[];if(E.temp!=null)ev.push(E.temp.toFixed(1)+' °C');if(E.hum!=null)ev.push(E.hum.toFixed(0)+' %');
-    const pp=E.pres_sea??E.pres;if(pp!=null)ev.push(pp.toFixed(1)+' hPa');$('env').textContent=ev.join(' · ');
+    if(E.pres!=null)ev.push(E.pres.toFixed(1)+' hPa abs'+(E.pres_sea!=null?' / '+E.pres_sea.toFixed(1)+' hPa mare':''));$('env').textContent=ev.join(' · ');
     const nb=$('nbody');nb.innerHTML='';$('nempty').style.display=j.nodes.length?'none':'block';
     j.nodes.forEach(n=>{const tr=el('tr');const act=el('td');
       if(n.kind==='chat'){const b=el('button','sm','Scrie');b.type='button';b.onclick=()=>writeTo(n.pubkey);act.append(b)}
@@ -414,7 +414,8 @@ function renderStats(){
   const E=j.env||{};
   if(E.temp!=null)tl.append(tile(E.temp.toFixed(1)+' °C','temperatură acum'+(E.bmp180&&E.aht21?' (BMP180: '+E.bmp180.temp.toFixed(1)+')':'')));
   if(E.hum!=null)tl.append(tile(E.hum.toFixed(0)+' %','umiditate acum'));
-  if(E.pres!=null)tl.append(tile((E.pres_sea??E.pres).toFixed(1)+' hPa',E.pres_sea!=null?'presiune la nivelul mării':'presiune absolută'));
+  if(E.pres!=null)tl.append(tile(E.pres.toFixed(1)+' hPa','presiune absolută (la fața locului)'));
+  if(E.pres_sea!=null)tl.append(tile(E.pres_sea.toFixed(1)+' hPa','presiune la nivelul mării'));
   const er=Object.entries(E.errors||{});if(er.length)tl.append(tile('⚠',er.map(([k,v])=>k.toUpperCase()+': '+v).join('; ')));
   const B=j.bucket_s,by={};j.buckets.forEach(b=>by[b.t]=b);
   const h0=Math.floor(j.now/3600)*3600-23*3600,hours=[];

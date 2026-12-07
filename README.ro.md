@@ -17,6 +17,7 @@ modul RP3328-C (Rockchip RK3328) cu Armbian, concentrator LoRa SX1303 pe SPI0.
 - **Statistici** pe 24 h: pachete, emisii, RSSI/SNR, temperatură, umiditate, presiune.
 - **Senzori I2C** (AHT21 + BMP180) pe magistrala PMIC-ului; datele se pot trimite periodic pe un canal.
 - Setări radio și de rețea din pagină (cu revenire automată dacă nu confirmi).
+- **Aplicația de telefon**: aplicația oficială MeshCore se conectează la placă prin Bluetooth LE sau WiFi (TCP), ca radio companion.
 
 ### Pagina web
 Fila Chat între cele două plăci: mesaje pe canal, un mesaj direct cu confirmare de livrare (*livrat ✓*)
@@ -37,7 +38,7 @@ Fila Setări: parametrii radio (verificați cu limitele benzii EU 868 MHz), repe
 Limită: concentratorul SX1303 nu poate recepționa la BW 62,5 kHz (rețeaua RO), doar ≥125 kHz.
 
 ## Note hardware
-- **WiFi-ul intern (AP6256) nu poate funcționa**: linia de ceas SDIO e legată la masă pe modulul RP3328-C.
+- **WiFi-ul și Bluetooth-ul intern (AP6256)** au nevoie de o reparație la pornire: vezi secțiunea despre WiFi și Bluetooth de mai jos.
 - **Senzorii I2C** se leagă pe `/dev/i2c-1`, la amprenta cipului ATECC608: pin 8 VCC, 4 GND, 5 SDA, 6 SCL (verifică întâi cu multimetrul).
 
 | Unde se leagă senzorii I2C (amprenta ATECC608) | Ceasul SDIO (pinul 69 al modulului) lângă AP6256 |
@@ -46,32 +47,52 @@ Limită: concentratorul SX1303 nu poate recepționa la BW 62,5 kHz (rețeaua RO)
 
 <img src="docs/img/module_ap6256.jpg" width="400" alt="Marginea modulului RP3328-C și modulul WiFi AP6256">
 
-## Problemă cunoscută: WiFi-ul nu merge
-**Nu am reușit** să facem să meargă WiFi-ul intern (AP6256), pe niciuna dintre cele două plăci.
+## WiFi și Bluetooth intern (AP6256)
+WiFi-ul și Bluetooth-ul **merg**, datorită notelor lui **Emre Şensoy**, care a găsit cauza reală.
+Concluzia noastră de dinainte (ceasul SDIO legat la masă) era greșită.
 
-Ce am verificat:
-- AP6256 primește alimentare de pe placă: VBAT 3,3 V, VDDIO 1,8 V, iar buck-ul intern dă 1,3 V cu WL_REG_ON activ.
-- Ceasul LPO de 32,768 kHz ajunge la el (GPIO1_D4 → pinul 24 al AP6256).
-- Device tree-ul e identic cu cel din firmware-ul original Heltec (controlerul `sdio` de la ff510000, pinii `sdmmc1`
-  GPIO1_B4…C1, reset pe GPIO1_C2, I/O la 1,8 V).
-- Driverul Linux încearcă cardul la 400/300/200/100 kHz și renunță cu
-  `mmc1: Failed to initialize a non-removable card`: AP6256 nu răspunde deloc.
+De ce nu mergea:
+1. **Bootloader-ul lasă pornită rutarea pinilor GMAC M1.** În GRF_COM_IOMUX (0xFF100050), bitul 2 (gmac-m1) și
+   bitul 10 (gmac-m1-optimized) sunt setați. Rutarea asta ocupă GPIO1_C5 și liniile SDIO, care rămân jos chiar dacă
+   le comanzi în HIGH. Exact asta măsuraserăm. Ethernet-ul folosește PHY-ul intern, deci rutarea nu e necesară.
+2. **Pinul de pornire e GPIO1_C5**, nu GPIO1_C2. Comandă atât WL_REG_ON, cât și BT_REG_ON.
+3. Ceasul LPO de 32,768 kHz vine din GPIO1_D4 (CLK32KOUT_M1).
+4. Bluetooth-ul e pe UART0 (BCM4345C5) și era dezactivat în device tree.
 
-De ce: cu pinii trecuți pe GPIO și comandați în HIGH, **ceasul SDIO** (GPIO1_B4, pinul 69 al modulului) citește tot 0,
-iar cu placa oprită măsoară **0 Ω la masă** pe partea modulului RP3328-C. D2 și D3 sunt și ele trase jos când le
-comanzi în HIGH; CMD, D0 și D1 sunt în regulă. Fără ceas, SDIO nu merge nici pe 1 bit. E la fel pe ambele plăci,
-deci pare o nepotrivire de proiectare între revizia asta de RP3328-C și placa Heltec, nu un defect.
-Nici firmware-ul original Heltec nu avea WiFi/Bluetooth funcțional.
+Reparația:
+- `armbian/heltec-m2808.dts` (v13): pornire pe C5, ceasul LPO, UART0 cu nodul de Bluetooth.
+- `armbian/heltec-wifi-fix.service` rulează la pornire `heltec-wifi-fix.sh`, care:
+  - scrie `0x04040000` la 0xFF100050 cu `m2808-reg.py` (șterge cei doi biți);
+  - reconectează controlerul SDIO `ff510000.mmc`;
+  - reconectează Bluetooth-ul `serial0-0` la `hci_uart_bcm`. Bluetooth-ul pornește înaintea reparației, cât cipul
+    încă nu e alimentat, și eșuează cu `Reset failed (-110)`.
+- Pe imaginea noastră (Armbian 26.11, kernel 6.18), domeniul I/O SDIO era deja la 1,8 V.
 
-Soluții: Ethernet (ce folosim noi), un stick WiFi USB (Ralink RT5370 merge cu `rt2800usb`) printr-un hub alimentat
-(portul USB-C nu dă 5 V) sau un mini-router de voiaj în mod client/bridge, pe portul Ethernet.
+Rezultat pe placa 2: `wlan0` (BCM4345/9, SDIO 50 MHz) și `hci0` (BCM4345C5, BT 5.0) pornesc singure la fiecare boot.
+Pe placa 1, AP6256 tot nu răspunde, deși pinul de pornire și ceasul LPO sunt în regulă. Placa aceea are piese lipsă
+sub modul, deci pare o problemă hardware a exemplarului.
+
+## Aplicația de telefon (MeshCore companion prin BLE / WiFi)
+`meshcore_concentrator/meshcore_ble.py` face ca **aplicația oficială MeshCore** să folosească placa drept radio companion.
+- **Protocol:** același ca firmware-ul `companion_radio`.
+- **Bluetooth LE:** serviciul Nordic UART; dispozitivul se numește `MeshCore-<nume nod>`.
+- **TCP pe portul 5000:** asta e conectarea prin WiFi din aplicație; cadre `<`/`>` + lungime pe 16 biți.
+- **Cum merge:** e un pod către API-ul local al paginii web, deci serviciul de chat rămâne neschimbat.
+- **Testat din aplicație:** contacte, canale, mesaje pe canal în ambele sensuri, mesaje directe cu confirmare de
+  livrare, anunț, setări de nume/poziție/radio.
+- **Nesuportat:** adăugare de contacte sau canale din aplicație, logare pe repetoare, telemetrie.
+- **Fără Bluetooth:** dacă nu există adaptor Bluetooth, merge doar pe TCP.
+
+Instalare: `apt install bluez python3-dbus python3-gi`, apoi copiezi `meshcore_ble.py` în `/opt/meshcore-chat/` și
+activezi `meshcore-ble.service`.
 
 ## Structură
 | Cale | Ce e |
 |---|---|
 | `meshcore_concentrator/` | serviciul Python (`meshcore_chat.py`, `sensors.py`, pagina web), unități systemd, scripturi |
 | `meshcore_concentrator/meshcore_chat.example.json` | model de configurare — copiază în `meshcore_chat.json` și pune cheia canalului privat |
-| `armbian/*.dts` | overlay-uri device tree pentru Armbian (USB 5 V, LED-uri, SPI, LPO WiFi) |
+| `armbian/*.dts` | overlay-uri device tree pentru Armbian (USB 5 V, LED-uri, SPI, WiFi/BT AP6256) |
+| `armbian/heltec-wifi-fix.*`, `m2808-reg.py` | reparația de la pornire pentru AP6256 (rutarea GMAC M1, reconectarea SDIO și BT) |
 | `backup_m2808/HARDWARE.md` | hardware-ul plăcii, extras din DTB-ul original Heltec |
 | `PASI_BACKUP_ARMBIAN.md` | pașii de backup și instalare Armbian |
 | `docs/img/` | pozele micșorate folosite în README |

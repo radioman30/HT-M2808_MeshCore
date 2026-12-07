@@ -17,6 +17,7 @@ RP3328-C module (Rockchip RK3328) running Armbian, with the SX1303 LoRa concentr
 - **24 h statistics**: packets, transmissions, RSSI/SNR, temperature, humidity, pressure.
 - **I2C sensors** (AHT21 + BMP180) on the PMIC bus; readings can be posted periodically to a channel.
 - Radio and network settings from the web page (network changes roll back automatically if not confirmed).
+- **Phone app**: the official MeshCore app connects to the board over Bluetooth LE or WiFi (TCP), as a companion radio.
 
 ### Web interface
 Chat tab between the two boards: channel messages, a direct message with delivery confirmation (*livrat ✓* = delivered),
@@ -38,9 +39,7 @@ Limitation: the SX1303 concentrator cannot receive at 62.5 kHz bandwidth, only a
 Networks that use 62.5 kHz (such as the Romanian MeshCore network) cannot be heard.
 
 ## Hardware notes
-- **Built-in WiFi (AP6256) cannot work on this board**: the SDIO clock line is tied to ground on the RP3328-C module
-  (measured 0 Ω, and the pin cannot be driven high). Use Ethernet, or a USB WiFi stick through a powered hub
-  (the USB-C port does not supply 5 V).
+- **Built-in WiFi/Bluetooth (AP6256)** needs a fix at boot: see the section on WiFi and Bluetooth below.
 - **I2C sensors** go on `/dev/i2c-1`, the same bus as the RK805 PMIC (0x18). The easiest place to connect them is the
   footprint of the ATECC608 crypto chip (8-pin SOIC on the back of the board, below the RX2/TX2/GND header):
   pin 8 VCC, pin 4 GND, pin 5 SDA, pin 6 SCL. Check with a multimeter first; see `cip_ECC_pini_AHT21.png`.
@@ -53,32 +52,52 @@ Networks that use 62.5 kHz (such as the Romanian MeshCore network) cannot be hea
 
 <img src="docs/img/module_ap6256.jpg" width="400" alt="RP3328-C module edge and the AP6256 WiFi module">
 
-## Known issue: WiFi does not work
-We did **not** manage to get the built-in WiFi (AP6256) working, on either of the two boards.
+## Built-in WiFi and Bluetooth (AP6256)
+WiFi and Bluetooth **work**, thanks to the notes of **Emre Şensoy**, who found the real cause.
+Our earlier conclusion (SDIO clock tied to ground) was wrong.
 
-What was checked:
-- The AP6256 gets power from the board: VBAT 3.3 V, VDDIO 1.8 V, and its internal buck gives 1.3 V once WL_REG_ON is high.
-- The 32.768 kHz LPO clock is provided (GPIO1_D4 → AP6256 pin 24).
-- The device tree matches the original Heltec firmware exactly (`sdio` controller at ff510000, `sdmmc1` pins
-  GPIO1_B4…C1, reset on GPIO1_C2, 1.8 V I/O).
-- The Linux driver probes the card at 400/300/200/100 kHz and gives up with
-  `mmc1: Failed to initialize a non-removable card`: the AP6256 never answers.
+Why it did not work:
+1. **The bootloader leaves the GMAC M1 pin routing on.** In GRF_COM_IOMUX (0xFF100050), bit 2 (gmac-m1) and
+   bit 10 (gmac-m1-optimized) are set. This takes over GPIO1_C5 and the SDIO lines, so they stay low even when driven
+   high. That is what we had measured. Ethernet uses the internal PHY, so the routing is not needed.
+2. **The enable pin is GPIO1_C5**, not GPIO1_C2. It drives both WL_REG_ON and BT_REG_ON.
+3. The 32.768 kHz LPO clock comes from GPIO1_D4 (CLK32KOUT_M1).
+4. Bluetooth is on UART0 (BCM4345C5) and was disabled in the device tree.
 
-Why: with the pins switched to GPIO and driven high, the **SDIO clock** (GPIO1_B4, module pin 69) still reads 0,
-and it measures **0 Ω to ground** with the board unpowered, on the RP3328-C module side. D2 and D3 are also held low
-when driven high; CMD, D0 and D1 are fine. Without a clock, SDIO cannot work even in 1-bit mode. It is the same on
-both boards, so it looks like a design mismatch between this RP3328-C revision and the Heltec carrier board,
-not a defect. The original Heltec firmware had no working WiFi/Bluetooth either.
+The fix:
+- `armbian/heltec-m2808.dts` (v13): GPIO1_C5 enable, LPO clock, and UART0 with the Bluetooth node.
+- `armbian/heltec-wifi-fix.service` runs `heltec-wifi-fix.sh` at boot, which:
+  - writes `0x04040000` to 0xFF100050 with `m2808-reg.py` (clears both bits);
+  - rebinds the SDIO controller `ff510000.mmc`;
+  - rebinds Bluetooth `serial0-0` to `hci_uart_bcm`. BT probes before the fix while the chip is still unpowered,
+    and fails with `Reset failed (-110)`.
+- On our image (Armbian 26.11, kernel 6.18), the SDIO I/O domain was already at 1.8 V.
 
-Workarounds: use Ethernet (what we do), a USB WiFi stick (a Ralink RT5370 works with `rt2800usb`) through a
-powered hub (the USB-C port does not supply 5 V), or a small travel router in client/bridge mode on the Ethernet port.
+Result on board 2: `wlan0` (BCM4345/9, SDIO 50 MHz) and `hci0` (BCM4345C5, BT 5.0) come up by themselves after every boot.
+On board 1 the AP6256 still does not answer, even though the enable pin and the LPO clock are fine. That board has
+components missing under the module, so it looks like a hardware problem on that unit.
+
+## Phone app (MeshCore companion over BLE / WiFi)
+`meshcore_concentrator/meshcore_ble.py` lets the official **MeshCore phone app** use the board as a companion radio.
+- **Protocol:** the same as the `companion_radio` firmware.
+- **Bluetooth LE:** Nordic UART service; the device is called `MeshCore-<node name>`.
+- **TCP port 5000:** this is the WiFi connection in the app; framing `<`/`>` + 16-bit length.
+- **How it works:** it bridges to the local web API, so the existing chat service is unchanged.
+- **Tested from the app:** contacts, channels, channel messages in both directions, direct messages with delivery
+  confirmation, advert, name/position/radio settings.
+- **Not supported:** adding contacts or channels from the app, repeater login, telemetry.
+- **Without Bluetooth:** it runs on TCP only when there is no Bluetooth adapter.
+
+Install: `apt install bluez python3-dbus python3-gi`, then copy `meshcore_ble.py` to `/opt/meshcore-chat/` and enable
+`meshcore-ble.service`.
 
 ## Repository layout
 | Path | Contents |
 |---|---|
 | `meshcore_concentrator/` | Python service (`meshcore_chat.py`, `sensors.py`, web page), systemd units, scripts |
 | `meshcore_concentrator/meshcore_chat.example.json` | configuration template: copy to `meshcore_chat.json` and fill in the private channel key |
-| `armbian/*.dts` | device tree overlays for Armbian (USB 5 V, LEDs, SPI, WiFi LPO clock) |
+| `armbian/*.dts` | device tree overlays for Armbian (USB 5 V, LEDs, SPI, WiFi/BT AP6256) |
+| `armbian/heltec-wifi-fix.*`, `m2808-reg.py` | boot fix for the AP6256 (GMAC M1 routing, SDIO and BT rebind) |
 | `backup_m2808/HARDWARE.md` | board hardware, extracted from the original Heltec device tree |
 | `PASI_BACKUP_ARMBIAN.md` | backup and Armbian installation steps (in Romanian) |
 | `docs/img/` | resized photos used in this README |

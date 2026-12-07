@@ -1,0 +1,11 @@
+[Unit]
+Description=HT-M2808: elibereaza SDIO de GMAC M1 (WiFi/BT AP6256)
+DefaultDependencies=no
+After=local-fs.target
+Before=bluetooth.service network-pre.target
+[Service]
+Type=oneshot
+ExecStart=/usr/local/sbin/heltec-wifi-fix.sh
+RemainAfterExit=yes
+[Install]
+WantedBy=sysinit.target

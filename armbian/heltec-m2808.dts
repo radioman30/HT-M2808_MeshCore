@@ -1,6 +1,6 @@
 /dts-v1/;
 /plugin/;
-/* Heltec Indoor Hotspot Rev1.2 (HT-M2808, RK3328) - completari peste rk3328-heltec.dtb, v12 */
+/* Heltec Indoor Hotspot Rev1.2 (HT-M2808, RK3328) - completari peste rk3328-heltec.dtb, v13: WiFi+BT AP6256 (enable GPIO1_C5, UART0) */
 / {
 	compatible = "rockchip,rk3328";
 	fragment@0 {
@@ -23,7 +23,8 @@
 			assigned-clock-rates = <32768>;
 			clock-names = "ext_clock";
 			pinctrl-names = "default";
-			pinctrl-0 = <&wifi_enable_h &wifi_32k>;
+			reset-gpios = <&gpio1 21 1>;	/* GPIO1_C5 = WL_REG_ON + BT_REG_ON (nu C2), activ LOW */
+			pinctrl-0 = <&wifi_en_c5 &wifi_32k>;
 			post-power-on-delay-ms = <200>;
 			power-off-delay-us = <200000>;
 		};
@@ -31,6 +32,11 @@
 	fragment@5 {
 		target = <&pinctrl>;
 		__overlay__ {
+			wifi-en {
+				wifi_en_c5: wifi-en-c5 {
+					rockchip,pins = <1 21 0 &pcfg_pull_none>;	/* GPIO1_C5 ca GPIO */
+				};
+			};
 			wifi-32k {
 				wifi_32k: wifi-32k-out {
 					rockchip,pins = <1 28 1 &pcfg_pull_none>;	/* GPIO1_D4 func1 = clk 32k */
@@ -108,6 +114,22 @@
 					gpios = <&gpio2 16 0>;	/* GPIO2_C0 */
 					default-state = "off";
 				};
+			};
+		};
+	};
+	fragment@9 {
+		target = <&uart0>;		/* Bluetooth AP6256 (BCM4345C5), pini AP 41-44 */
+		__overlay__ {
+			status = "okay";
+			pinctrl-names = "default";
+			pinctrl-0 = <&uart0_xfer &uart0_cts &uart0_rts>;
+			uart-has-rtscts;
+			bluetooth {
+				compatible = "brcm,bcm4345c5";
+				clocks = <&cru 30>;
+				clock-names = "lpo";
+				max-speed = <1500000>;
+				/* fara shutdown-gpios: GPIO1_C5 e tinut de sdio-pwrseq */
 			};
 		};
 	};
