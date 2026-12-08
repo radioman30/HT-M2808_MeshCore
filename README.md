@@ -53,7 +53,9 @@ Networks that use 62.5 kHz (such as the Romanian MeshCore network) cannot be hea
 <img src="docs/img/module_ap6256.jpg" width="400" alt="RP3328-C module edge and the AP6256 WiFi module">
 
 ## Built-in WiFi and Bluetooth (AP6256)
-WiFi and Bluetooth **work**, thanks to the notes of **Emre Şensoy**, who found the real cause.
+WiFi and Bluetooth **work**, thanks to the notes of **Emre Şensoy**, who found the real cause. His original notes
+(in Turkish) are in [`docs/HT-M2808-wifi-bt-notlar_EmreSensoy.md`](docs/HT-M2808-wifi-bt-notlar_EmreSensoy.md),
+published with his permission.
 Our earlier conclusion (SDIO clock tied to ground) was wrong.
 
 Why it did not work:

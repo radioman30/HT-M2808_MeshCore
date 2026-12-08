@@ -48,7 +48,9 @@ Limită: concentratorul SX1303 nu poate recepționa la BW 62,5 kHz (rețeaua RO)
 <img src="docs/img/module_ap6256.jpg" width="400" alt="Marginea modulului RP3328-C și modulul WiFi AP6256">
 
 ## WiFi și Bluetooth intern (AP6256)
-WiFi-ul și Bluetooth-ul **merg**, datorită notelor lui **Emre Şensoy**, care a găsit cauza reală.
+WiFi-ul și Bluetooth-ul **merg**, datorită notelor lui **Emre Şensoy**, care a găsit cauza reală. Notele lui
+originale (în turcă) sunt în [`docs/HT-M2808-wifi-bt-notlar_EmreSensoy.md`](docs/HT-M2808-wifi-bt-notlar_EmreSensoy.md),
+publicate cu acordul lui.
 Concluzia noastră de dinainte (ceasul SDIO legat la masă) era greșită.
 
 De ce nu mergea:

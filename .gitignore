@@ -28,3 +28,7 @@ rk3328 c.jpg
 __pycache__/
 *.pyc
 meshcore_concentrator/backup_*/
+
+# --- fisiere personale (mail, arhive trimise) ---
+mail_catre_*.txt
+*.zip
